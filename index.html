@@ -880,7 +880,7 @@
   }
   window.addEventListener('resize', resize);
   const GROUND_Y = 560;
-  const WORLD_W = 4300;
+  const WORLD_W = 9600;
   const GRAVITY = 1750;
   let camX = 0;
   let camY = 0;
@@ -903,10 +903,7 @@
   let hudEl = null;
 
   // Foreground fast-parallax dark pillar silhouettes for genuine 2.5D depth
-  const fgPillars = [
-    { x: 420, w: 72 }, { x: 1380, w: 86 }, { x: 2280, w: 68 },
-    { x: 3240, w: 82 }, { x: 4220, w: 78 }, { x: 5160, w: 90 }
-  ];
+  const fgPillars = Array.from({ length: 12 }, (_, i) => ({ x: 560 + i * 790, w: 66 + (i % 3) * 10 }));
   const fgBokeh = Array.from({ length: 18 }, (_, i) => ({
     x: (i * 197) % 1600,
     y: 40 + ((i * 89) % 620),
@@ -1536,45 +1533,50 @@
 
   // ==================== WORLD DEFINITION ====================
   const platforms = [
-    // Continuous ground floor
+    // Continuous ground floor across 4 mythic domains
     { x: -200, y: GROUND_Y, w: WORLD_W + 400, h: 240, solid: true },
 
-    // Zone 1 — Surya Dwar courtyard platforms
-    { x: 560, y: 465, w: 170, h: 24 },
-    { x: 800, y: 390, w: 165, h: 24 },
-    { x: 1020, y: 465, w: 160, h: 24 },
-    { x: 1250, y: 420, w: 150, h: 24 },
+    // Domain 1 — Surya Dwar Courtyard (0 .. 2600)
+    { x: 560, y: 465, w: 175, h: 24 },
+    { x: 840, y: 390, w: 170, h: 24 },
+    { x: 1140, y: 465, w: 165, h: 24 },
+    { x: 1460, y: 405, w: 170, h: 24 },
+    { x: 1790, y: 465, w: 175, h: 24 },
+    { x: 2100, y: 395, w: 165, h: 24 },
 
-    // Arena 1 (Chakram Rakshak: 1520 .. 2320) subtle side ledges
-    { x: 1620, y: 445, w: 130, h: 20 },
-    { x: 2090, y: 445, w: 130, h: 20 },
+    // Domain 2 — Chakra Mandapa (Boss 1: 2650 .. 3580)
+    { x: 2770, y: 440, w: 135, h: 20 },
+    { x: 3320, y: 440, w: 135, h: 20 },
 
-    // Bridge / Ascent (2380 .. 2980) fun Chakram swap showcase
-    { x: 2470, y: 465, w: 150, h: 22 },
-    { x: 2700, y: 385, w: 150, h: 22 },
-    { x: 2920, y: 465, w: 140, h: 22 },
+    // Domain 3 — Surya Setu & Ashram Bridge (3650 .. 8150) — Chakram Swap showcase!
+    { x: 3820, y: 460, w: 165, h: 22 },
+    { x: 4120, y: 380, w: 165, h: 22 },
+    { x: 4450, y: 455, w: 170, h: 22 },
+    { x: 4780, y: 375, w: 160, h: 22 },
+    { x: 5120, y: 455, w: 175, h: 22 },
+    { x: 5460, y: 410, w: 165, h: 22 },
+    { x: 5840, y: 455, w: 170, h: 22 },
+    { x: 6160, y: 375, w: 165, h: 22 },
+    { x: 6520, y: 450, w: 175, h: 22 },
+    { x: 6860, y: 385, w: 170, h: 22 },
+    { x: 7200, y: 460, w: 165, h: 22 },
+    { x: 7520, y: 395, w: 170, h: 22 },
 
-    // Arena 2 (Stone Asura Garbhagriha: 3160 .. 4120) elevated stone perches
-    { x: 3260, y: 440, w: 130, h: 20 },
-    { x: 3890, y: 440, w: 130, h: 20 },
+    // Domain 4 — Garbhagriha Sanctum (Boss 2: 8200 .. 9300)
+    { x: 8320, y: 440, w: 135, h: 20 },
+    { x: 9040, y: 440, w: 135, h: 20 },
   ];
 
-  // Decorative background props (diyas, pillars, flags)
-  const pillars = [
-    { x: 140, h: 270 }, { x: 460, h: 210 }, { x: 740, h: 310 }, { x: 1120, h: 230 },
-    { x: 1460, h: 330 }, { x: 1920, h: 360 }, { x: 2360, h: 320 }, { x: 2780, h: 280 },
-    { x: 3120, h: 370 }, { x: 3640, h: 420 }, { x: 4140, h: 370 }
-  ];
+  // Decorative background props spaced cleanly across all 4 domains
+  const pillars = Array.from({ length: 24 }, (_, i) => ({ x: 180 + i * 395, h: 220 + ((i * 73) % 190) }));
   const diyas = [
-    { x: 210, y: GROUND_Y }, { x: 390, y: GROUND_Y }, { x: 640, y: 465 },
-    { x: 882, y: 390 }, { x: 1320, y: 420 }, { x: 1580, y: GROUND_Y },
-    { x: 2260, y: GROUND_Y }, { x: 2545, y: 465 }, { x: 2775, y: 385 },
-    { x: 3060, y: GROUND_Y }, { x: 3220, y: GROUND_Y }, { x: 4060, y: GROUND_Y }
+    { x: 210, y: GROUND_Y }, { x: 420, y: GROUND_Y }, { x: 645, y: 465 }, { x: 925, y: 390 },
+    { x: 1545, y: 405 }, { x: 2180, y: 395 }, { x: 2460, y: GROUND_Y }, { x: 2720, y: GROUND_Y },
+    { x: 3510, y: GROUND_Y }, { x: 3900, y: 460 }, { x: 4535, y: 455 }, { x: 5205, y: 455 },
+    { x: 5640, y: GROUND_Y }, { x: 6240, y: 375 }, { x: 6945, y: 385 }, { x: 7605, y: 395 },
+    { x: 7960, y: GROUND_Y }, { x: 8280, y: GROUND_Y }, { x: 9220, y: GROUND_Y }
   ];
-  const floatingLanterns = [
-    { x: 690, y: 325 }, { x: 1160, y: 340 }, { x: 1920, y: 290 },
-    { x: 2630, y: 280 }, { x: 2880, y: 300 }, { x: 3450, y: 290 }, { x: 3820, y: 290 }
-  ];
+  const floatingLanterns = Array.from({ length: 18 }, (_, i) => ({ x: 680 + i * 485, y: 275 + ((i * 37) % 65) }));
 
   // ==================== GAME STATE ====================
   let gameState = 'title'; // 'title' | 'playing' | 'paused' | 'victory'
@@ -1592,7 +1594,7 @@
   let currentZone = '';
   let mantraHintShown = false;
   let camZoom = 1.0;
-  let cutscene = { active: false, timer: 0, dur: 2.85, firstDone: false, flareFired: false, cutSparkFired: false, drips: [], hpCost: 0 };
+  let cutscene = { active: false, type: 'rakta', timer: 0, dur: 2.85, firstDone: false, chakramFirstDone: false, flareFired: false, cutSparkFired: false, drips: [], hpCost: 0 };
 
   // Player
   const player = {
@@ -1628,7 +1630,12 @@
 
   // NPC & Shrine
   const guruji = { x: 345, y: GROUND_Y - 68, w: 40, h: 68, talked: false };
-  const shrine2 = { x: 3020, y: GROUND_Y - 56, activated: false };
+  const shrines = [
+    { x: 2440, y: GROUND_Y - 56, activated: false, label: 'Chakra Dwar Vedi' },
+    { x: 5620, y: GROUND_Y - 56, activated: false, label: 'Surya Setu Vedi' },
+    { x: 7940, y: GROUND_Y - 56, activated: false, label: 'Garbhagriha Vedi' }
+  ];
+  const shrine2 = shrines[2];
 
   // Dynamic entities
   let enemies = [];
@@ -1673,7 +1680,7 @@
       player.upgrades = { blade: 0, hp: 0, mantra: 0 };
       player.checkpointX = 190; player.checkpointY = GROUND_Y - 62;
       guruji.talked = false;
-      shrine2.activated = false;
+      shrines.forEach(sh => sh.activated = false);
       boss1Defeated = false;
       boss2Defeated = false;
       mantraHintShown = false;
@@ -1702,26 +1709,33 @@
   }
 
   function spawnEnemies() {
+    const mkS = (x, min, max, hp, xp, cv) => ({ kind: 'sentinel', x, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp, maxHp: hp, patrolMin: min, patrolMax: max, facing: -1, atkCd: 1.15, state: 'patrol', windup: 0, guardTimer: 0, guardCd: 2.8, lungeTimer: 0, hitFlash: 0, xp, coinVal: cv });
+    const mkW = (x, by, min, max, hp, xp, cv, bob = 0) => ({ kind: 'wisp', x, y: by, w: 32, h: 32, baseY: by, hp, maxHp: hp, patrolMin: min, patrolMax: max, facing: -1, atkCd: 1.85, blinkCd: 3.2, ringCd: 4.1, bob, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp, coinVal: cv });
     enemies = [
-      // Zone 1 guards (tougher HP + Guard Stance & Lunge Slam / Blink & Fire-Ring!)
-      { kind: 'sentinel', x: 740, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp: 135, maxHp: 135, patrolMin: 610, patrolMax: 910, facing: -1, atkCd: 1.15, state: 'patrol', windup: 0, guardTimer: 0, guardCd: 2.8, lungeTimer: 0, hitFlash: 0, xp: 32, coinVal: 18 },
-      { kind: 'wisp', x: 960, y: 310, w: 32, h: 32, baseY: 310, hp: 82, maxHp: 82, patrolMin: 820, patrolMax: 1180, facing: -1, atkCd: 1.9, blinkCd: 3.4, ringCd: 4.2, bob: 0, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp: 30, coinVal: 16 },
-      { kind: 'sentinel', x: 1220, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp: 155, maxHp: 155, patrolMin: 1080, patrolMax: 1390, facing: -1, atkCd: 1.05, state: 'patrol', windup: 0, guardTimer: 0, guardCd: 2.6, lungeTimer: 0, hitFlash: 0, xp: 36, coinVal: 20 },
-      // Ascent bridge guard
-      { kind: 'wisp', x: 2680, y: 300, w: 32, h: 32, baseY: 300, hp: 96, maxHp: 96, patrolMin: 2500, patrolMax: 2920, facing: -1, atkCd: 1.75, blinkCd: 3.0, ringCd: 3.8, bob: 1.4, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp: 38, coinVal: 22 },
+      // Domain 1 — Surya Dwar Courtyard (3 well-spaced encounters before Boss 1!)
+      mkS(860, 700, 1060, 130, 32, 18),
+      mkW(1380, 305, 1200, 1620, 82, 30, 16, 0.2),
+      mkS(1960, 1780, 2180, 155, 36, 20),
+      mkW(2160, 295, 1980, 2340, 88, 34, 18, 1.3),
+
+      // Domain 3 — Surya Setu & Ruins Run (long journey before Boss 2!)
+      mkS(4250, 4050, 4480, 170, 40, 22),
+      mkW(4820, 290, 4620, 5080, 96, 38, 20, 0.8),
+      mkS(5240, 5060, 5440, 180, 42, 24),
+      mkW(6180, 295, 5980, 6420, 105, 42, 22, 2.0),
+      mkS(6620, 6440, 6860, 195, 46, 26),
+      mkS(6860, 6680, 7100, 195, 46, 26),
+      mkW(7340, 300, 7160, 7560, 112, 46, 24, 1.5),
+      mkS(7620, 7440, 7820, 210, 52, 28),
     ];
   }
 
   function spawnCoins() {
     coins = [];
     const pts = [
-      [590, 430], [640, 430], [690, 430],
-      [840, 355], [890, 355], [940, 355],
-      [1060, 430], [1110, 430],
-      [1290, 385], [1345, 385],
-      [2510, 430], [2560, 430],
-      [2745, 350], [2800, 350],
-      [2960, 430], [3010, 430],
+      [600, 430], [660, 430], [880, 355], [940, 355], [1190, 430], [1510, 370], [1570, 370], [1850, 430], [2150, 360],
+      [3880, 425], [3940, 425], [4180, 345], [4500, 420], [4830, 340], [5180, 420], [5520, 375],
+      [5900, 420], [6220, 340], [6580, 415], [6920, 350], [7260, 425], [7580, 360],
     ];
     pts.forEach(([x, y], i) => coins.push({ x, y, r: 9, bob: i * 0.5 }));
   }
@@ -1730,14 +1744,14 @@
     boss1 = boss1Defeated ? null : {
       id: 1,
       name: 'Chakram Rakshak',
-      x: 2140, y: GROUND_Y - 82, w: 50, h: 82,
+      x: 3360, y: GROUND_Y - 82, w: 50, h: 82,
       vx: 0, vy: 0, facing: -1,
       hp: 560, maxHp: 560,
       phase: 1,
       state: 'idle', stateTimer: 0.95,
       patternIdx: 0,
       hitFlash: 0, stagger: 0,
-      arenaMin: 1520, arenaMax: 2330,
+      arenaMin: 2650, arenaMax: 3580,
       active: false, spinAngle: 0,
       throwCount: 0,
       // Articulated pose rig for independent body-part movement!
@@ -1747,14 +1761,14 @@
     boss2 = boss2Defeated ? null : {
       id: 2,
       name: 'Stone Asura (Pashaan Asura)',
-      x: 3860, y: GROUND_Y - 122, w: 86, h: 122,
+      x: 8960, y: GROUND_Y - 122, w: 86, h: 122,
       vx: 0, vy: 0, facing: -1,
       hp: 920, maxHp: 920,
       phase: 1,
       state: 'idle', stateTimer: 1.05,
       patternIdx: 0,
       hitFlash: 0, stagger: 0,
-      arenaMin: 3160, arenaMax: 4130,
+      arenaMin: 8200, arenaMax: 9300,
       active: false, chargeGlow: 0,
       slamSide: 0, volleyFired: 0,
       // Articulated pose rig for independent 4-arm / jaw / torso movement!
@@ -1880,13 +1894,13 @@
   });
   document.getElementById('tpBoss1').addEventListener('click', () => {
     if (!boss1) { boss1Defeated = false; spawnBosses(); }
-    teleportPlayer(1620, GROUND_Y - 62);
+    teleportPlayer(2760, GROUND_Y - 62);
   });
   document.getElementById('tpBoss2').addEventListener('click', () => {
     if (!player.chakramUnlocked) { player.chakramUnlocked = true; updateHUD(); }
     if (!boss2) { boss2Defeated = false; spawnBosses(); }
     player.checkpointX = 3040; player.checkpointY = GROUND_Y - 62;
-    teleportPlayer(3260, GROUND_Y - 62);
+    teleportPlayer(8320, GROUND_Y - 62);
   });
   document.getElementById('tpPhase2').addEventListener('click', () => {
     if (!player.chakramUnlocked) player.chakramUnlocked = true;
@@ -1894,7 +1908,7 @@
     boss2.hp = Math.floor(boss2.maxHp * 0.48);
     boss2.phase = 1; // Triggers dramatic transition on enter!
     player.checkpointX = 3040; player.checkpointY = GROUND_Y - 62;
-    teleportPlayer(3300, GROUND_Y - 62);
+    teleportPlayer(8340, GROUND_Y - 62);
     boss2.active = true;
     activeArena = 2;
     triggerBoss2Phase2();
@@ -1943,7 +1957,7 @@
   document.getElementById('retryBoss2Btn').addEventListener('click', () => {
     boss2Defeated = false;
     spawnBosses();
-    teleportPlayer(3260, GROUND_Y - 62);
+    teleportPlayer(8320, GROUND_Y - 62);
     boss2.active = true;
     activeArena = 2;
   });
@@ -2220,7 +2234,7 @@
       const hpCost = Math.max(1, Math.round(player.maxHp * player.raktaCostPct));
       player.hp = Math.max(1, player.hp - hpCost);
       const dur = cutscene.firstDone ? 1.75 : 2.9;
-      cutscene = { active: true, timer: dur, dur, firstDone: true, flareFired: false, cutSparkFired: false, drips: [], hpCost };
+      cutscene = { active: true, type: 'rakta', timer: dur, dur, firstDone: true, chakramFirstDone: cutscene.chakramFirstDone, flareFired: false, cutSparkFired: false, drips: [], hpCost };
       player.ritualTimer = dur;
       player.vx = 0;
       player.invuln = Math.max(player.invuln, dur + 0.55);
@@ -2241,10 +2255,26 @@
         addFloat(player.x + 16, player.y - 18, 'Chakram Phenka! Fir [R] = Teleport', '#fde68a', 13);
         return;
       }
+      // First-time Surya Chakram Awakening triggers a dramatic 3D-parallax Solar Cutscene!
+      if (!cutscene.chakramFirstDone && !cutscene.active) {
+        const dur = 2.45;
+        cutscene = { active: true, type: 'chakram', timer: dur, dur, firstDone: cutscene.firstDone, chakramFirstDone: true, flareFired: false, cutSparkFired: false, drips: [], hpCost: 0 };
+        player.ritualTimer = dur;
+        player.invuln = Math.max(player.invuln, dur + 0.5);
+        SFX.unlock();
+        if (!hudEl) hudEl = document.querySelector('.hud');
+        if (hudEl) hudEl.classList.add('cut-hide');
+        ui.cutTop.classList.add('open');
+        ui.cutBot.classList.add('open');
+        ui.cutMantraTitle.textContent = 'Surya-Chakra... Jagrit Ho';
+        setTimeout(() => { if (cutscene.active) ui.cutMantra.classList.add('show'); }, 260);
+        speakHindi('सूर्य चक्र! अब समय और दूरी मेरी मुट्ठी में है!', 'hero');
+        return;
+      }
       // BLINK TELEPORT SWAP TO CHAKRAM!
       const oldX = player.x + player.w / 2;
       const oldY = player.y + player.h / 2;
-      const targetX = clamp(chakramObj.x - player.w / 2, activeArena === 1 ? 1524 : activeArena === 2 ? 3164 : 16, (activeArena === 1 ? 2326 : activeArena === 2 ? 4126 : WORLD_W - 16) - player.w);
+      const targetX = clamp(chakramObj.x - player.w / 2, activeArena === 1 ? 2654 : activeArena === 2 ? 8204 : 16, (activeArena === 1 ? 3576 : activeArena === 2 ? 9296 : WORLD_W - 16) - player.w);
       const targetY = clamp(chakramObj.y - player.h / 2, 40, GROUND_Y - player.h);
 
       // Golden trail line from old -> new
@@ -2378,13 +2408,13 @@
     if (activeArena === 1 && boss1) {
       boss1.active = false;
       boss1.hp = boss1.maxHp;
-      boss1.x = 2140; boss1.state = 'idle'; boss1.stateTimer = 1.0;
+      boss1.x = 3360; boss1.state = 'idle'; boss1.stateTimer = 1.0;
     }
     if (activeArena === 2 && boss2) {
       boss2.active = false;
       boss2.hp = boss2.maxHp;
       boss2.phase = 1;
-      boss2.x = 3860; boss2.state = 'idle'; boss2.stateTimer = 1.0;
+      boss2.x = 8960; boss2.state = 'idle'; boss2.stateTimer = 1.0;
     }
     activeArena = null;
     updateHUD();
@@ -2400,7 +2430,7 @@
     boss1 = null;
     activeArena = null;
     player.chakramUnlocked = true;
-    player.checkpointX = 2220;
+    player.checkpointX = 3420;
     player.checkpointY = GROUND_Y - 62;
     SFX.unlock();
     slowMoTimer = 0.6;
@@ -2567,21 +2597,27 @@
       // Dramatic Ignition Shockwave at 72%!
       if (!cutscene.flareFired && prog >= 0.72) {
         cutscene.flareFired = true;
-        player.raktaTimer = player.raktaMaxDur;
-        flashAlpha = 0.58;
-        flashColor = '#ffd8a8';
-        shake = 18;
-        shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 10, maxR: 250, color: '#ff2a55', life: 0.62, maxLife: 0.62 });
-        shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 6, maxR: 175, color: '#fde68a', life: 0.48, maxLife: 0.48 });
-        spawnParticles(player.x + 16, player.y + 26, 40, '#ff1e56', 310, 4.5, 0.72, -45);
-        spawnParticles(player.x + 16, player.y + 26, 26, '#fde68a', 260, 3.8, 0.62, -55);
-        SFX.magicSlice();
+        if (cutscene.type === 'chakram') {
+          flashAlpha = 0.62; flashColor = '#fff2b2'; shake = 18;
+          shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 10, maxR: 260, color: '#fbbf24', life: 0.6, maxLife: 0.6 });
+          spawnParticles(player.x + 16, player.y + 26, 44, '#fde68a', 320, 4.5, 0.7, -45);
+          SFX.chakramSwap();
+        } else {
+          player.raktaTimer = player.raktaMaxDur;
+          flashAlpha = 0.58; flashColor = '#ffd8a8'; shake = 18;
+          shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 10, maxR: 250, color: '#ff2a55', life: 0.62, maxLife: 0.62 });
+          shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 6, maxR: 175, color: '#fde68a', life: 0.48, maxLife: 0.48 });
+          spawnParticles(player.x + 16, player.y + 26, 40, '#ff1e56', 310, 4.5, 0.72, -45);
+          spawnParticles(player.x + 16, player.y + 26, 26, '#fde68a', 260, 3.8, 0.62, -55);
+          SFX.magicSlice();
+        }
         updateHUD();
       }
 
       // Finish or skip via Space / Escape
       if (cutscene.timer <= 0 || justPressed['Space'] || justPressed['Escape']) {
-        if (!cutscene.flareFired) {
+        const wasChakram = cutscene.type === 'chakram';
+        if (!cutscene.flareFired && !wasChakram) {
           player.raktaTimer = player.raktaMaxDur;
           flashAlpha = 0.35; flashColor = '#ff2a55';
         }
@@ -2593,7 +2629,17 @@
         ui.cutTop.classList.remove('open');
         ui.cutBot.classList.remove('open');
         ui.cutMantra.classList.remove('show');
-        addFloat(player.x + 16, player.y - 26, `-${cutscene.hpCost || 0} HP · Rakta-Mantra Active!`, '#ff9ebb', 17);
+        if (wasChakram) {
+          if (chakramObj) {
+            const tx = clamp(chakramObj.x - player.w / 2, activeArena === 1 ? 2654 : activeArena === 2 ? 8204 : 16, (activeArena === 1 ? 3576 : activeArena === 2 ? 9296 : WORLD_W - 16) - player.w);
+            const ty = clamp(chakramObj.y - player.h / 2, 40, GROUND_Y - player.h);
+            player.x = tx; player.y = ty; player.vy = -210; player.jumpsLeft = 2; player.dashCd = 0; chakramObj = null;
+            damageInRadius(player.x + 16, player.y + 30, 150, Math.round(player.baseAtk * 1.65), '#fde68a');
+          }
+          addFloat(player.x + 16, player.y - 26, 'Surya-Chakra Awakening!', '#fde68a', 17);
+        } else {
+          addFloat(player.x + 16, player.y - 26, `-${cutscene.hpCost || 0} HP · Rakta-Mantra Active!`, '#ff9ebb', 17);
+        }
         updateHUD();
       }
       for (const k in justPressed) justPressed[k] = false;
@@ -2620,28 +2666,33 @@
     const dt = dtBase * timeScale;
     player.anim += dt;
 
-    // Zone banners
-    if (player.x > 2350 && player.x < 3120 && currentZone !== 'bridge') {
-      currentZone = 'bridge';
-      showZoneBanner('Surya Setu', 'SURYA BRIDGE · USE CHAKRAM SWAP');
-    } else if (player.x < 1480 && currentZone !== 'dwar') {
+    // Domain banners (4 distinct temple domains!)
+    if (player.x < 2600 && currentZone !== 'dwar') {
       currentZone = 'dwar';
-    } else if (player.x >= 3120 && currentZone !== 'garbh') {
+    } else if (player.x >= 2600 && player.x < 3620 && currentZone !== 'mandapa') {
+      currentZone = 'mandapa';
+      showZoneBanner('Chakra Mandapa', 'DOMAIN 2 · CHAKRAM RAKSHAK');
+    } else if (player.x >= 3620 && player.x < 8160 && currentZone !== 'bridge') {
+      currentZone = 'bridge';
+      showZoneBanner('Surya Setu', 'DOMAIN 3 · ANCIENT BRIDGE RUN');
+    } else if (player.x >= 8160 && currentZone !== 'garbh') {
       currentZone = 'garbh';
-      showZoneBanner('Garbhagriha', 'GARBHAGRIHA · STONE ASURA');
+      showZoneBanner('Garbhagriha', 'DOMAIN 4 · STONE ASURA');
     }
 
-    // Shrine 2 auto-heal checkpoint
-    if (!shrine2.activated && Math.abs(player.x - shrine2.x) < 60) {
-      shrine2.activated = true;
-      player.checkpointX = shrine2.x;
-      player.checkpointY = GROUND_Y - 62;
-      player.hp = player.maxHp;
-      SFX.levelUp();
-      spawnParticles(shrine2.x, shrine2.y + 20, 26, '#fde68a', 200, 4, 0.7, -70);
-      addFloat(shrine2.x, shrine2.y - 24, 'Checkpoint Active · Full HP!', '#fde68a', 15);
-      updateHUD();
-    }
+    // Shrine checkpoints auto-heal
+    shrines.forEach(sh => {
+      if (!sh.activated && Math.abs(player.x - sh.x) < 65) {
+        sh.activated = true;
+        player.checkpointX = sh.x;
+        player.checkpointY = GROUND_Y - 62;
+        player.hp = player.maxHp;
+        SFX.levelUp();
+        spawnParticles(sh.x, sh.y + 20, 26, '#fde68a', 200, 4, 0.7, -70);
+        addFloat(sh.x, sh.y - 24, `${sh.label} · Full HP!`, '#fde68a', 15);
+        updateHUD();
+      }
+    });
 
     // Interact with Guruji
     if (justPressed['KeyE'] && Math.abs(player.x - guruji.x) < 88 && Math.abs(player.y - guruji.y) < 90) {
@@ -2783,19 +2834,19 @@
     }
 
     // Arena lock bounds
-    const minX = activeArena === 1 ? 1520 : activeArena === 2 ? 3160 : 20;
-    const maxX = (activeArena === 1 ? 2330 : activeArena === 2 ? 4130 : WORLD_W - 20) - player.w;
+    const minX = activeArena === 1 ? 2650 : activeArena === 2 ? 8200 : 20;
+    const maxX = (activeArena === 1 ? 3580 : activeArena === 2 ? 9300 : WORLD_W - 20) - player.w;
     player.x = clamp(player.x, minX, maxX);
 
     // Activate boss arenas
-    if (boss1 && !boss1.active && player.x > 1600 && player.x < 2260) {
+    if (boss1 && !boss1.active && player.x > 2740 && player.x < 3500) {
       boss1.active = true;
       activeArena = 1;
       showZoneBanner('Chakram Rakshak', 'BOSS 1 · CHAKRAM RAKSHAK');
       showSubtitle('Chakram Rakshak', 'Theher ja insaan! Surya Chakram ko chhoone ki himmat kis mein hai?', 3.4, true, 0.78, 'ठहर जा नश्वर! सूर्य चक्र को छूने का साहस किसमें है?');
       updateHUD();
     }
-    if (boss2 && !boss2.active && player.x > 3230) {
+    if (boss2 && !boss2.active && player.x > 8290) {
       boss2.active = true;
       activeArena = 2;
       showZoneBanner('Stone Asura', 'BOSS 2 · STONE ASURA');
@@ -3470,10 +3521,10 @@
     });
 
     // Arena seal barriers when locked
-    if (activeArena === 1) drawBarrier(1520, GROUND_Y);
-    if (activeArena === 1) drawBarrier(2330, GROUND_Y);
-    if (activeArena === 2) drawBarrier(3160, GROUND_Y);
-    if (activeArena === 2) drawBarrier(4130, GROUND_Y);
+    if (activeArena === 1) drawBarrier(2650, GROUND_Y);
+    if (activeArena === 1) drawBarrier(3580, GROUND_Y);
+    if (activeArena === 2) drawBarrier(8200, GROUND_Y);
+    if (activeArena === 2) drawBarrier(9300, GROUND_Y);
 
     // Diyas on floor/ledges
     diyas.forEach((d, i) => {
@@ -3491,7 +3542,7 @@
     });
 
     // Shrine checkpoint near Boss 2
-    drawShrine(shrine2.x, GROUND_Y, shrine2.activated);
+    shrines.forEach(sh => drawShrine(sh.x, GROUND_Y, sh.activated));
 
     // Guruji NPC
     drawGuruji();
@@ -3630,8 +3681,173 @@
 
     // === MULTI-LAYER 3D-PARALLAX RAKTA-MANTRA CUTSCENE (World slow-mo visible behind!) ===
     if (cutscene.active) {
-      drawRaktaCutscene3D(clamp(1 - Math.max(0, cutscene.timer) / cutscene.dur, 0, 1));
+      const cp = clamp(1 - Math.max(0, cutscene.timer) / cutscene.dur, 0, 1);
+      if (cutscene.type === 'chakram') drawChakramCutscene3D(cp);
+      else drawRaktaCutscene3D(cp);
     }
+  }
+
+  function drawIllustratedHeroBust(bx, by, minDim, zoom, prog, mode) {
+    const isSun = mode === 'chakram';
+    const wind = Math.sin(prog * Math.PI * 3.2) * 18;
+    const rimCol = isSun ? 'rgba(253, 224, 130, 0.82)' : 'rgba(255, 80, 115, 0.78)';
+    const eyeCol = isSun ? '#fff7c2' : (prog > 0.68 ? '#fde68a' : '#ff2a55');
+    const accent = isSun ? '#fbbf24' : '#ff1e56';
+
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(zoom * 1.04, zoom * 1.04);
+
+    for (const side of [-1, 1]) {
+      const wv = wind * side;
+      ctx.fillStyle = isSun
+        ? (side < 0 ? 'rgba(154, 52, 18, 0.92)' : 'rgba(194, 65, 12, 0.8)')
+        : (side < 0 ? 'rgba(98, 16, 30, 0.9)' : 'rgba(138, 28, 36, 0.78)');
+      ctx.beginPath();
+      ctx.moveTo(side * minDim * 0.12, -minDim * 0.14);
+      ctx.quadraticCurveTo(side * minDim * 0.38, -minDim * 0.02 + wv * 0.6, side * minDim * 0.5, minDim * 0.32 + wv);
+      ctx.lineTo(side * minDim * 0.14, minDim * 0.32);
+      ctx.closePath(); ctx.fill();
+    }
+
+    ctx.fillStyle = isSun ? '#d97706' : '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.08, -minDim * 0.28);
+    ctx.quadraticCurveTo(-minDim * 0.27, -minDim * 0.34 + wind * 0.5, -minDim * 0.39, -minDim * 0.21 + wind);
+    ctx.quadraticCurveTo(-minDim * 0.23, -minDim * 0.27 + wind * 0.4, -minDim * 0.08, -minDim * 0.24);
+    ctx.closePath(); ctx.fill();
+
+    const torsoG = ctx.createLinearGradient(0, -minDim * 0.15, 0, minDim * 0.32);
+    torsoG.addColorStop(0, isSun ? '#5a2614' : '#3a1020');
+    torsoG.addColorStop(1, '#14050c');
+    ctx.fillStyle = torsoG;
+    ctx.strokeStyle = rimCol; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.27, minDim * 0.32);
+    ctx.lineTo(-minDim * 0.23, -minDim * 0.05);
+    ctx.quadraticCurveTo(-minDim * 0.13, -minDim * 0.16, 0, -minDim * 0.14);
+    ctx.quadraticCurveTo(minDim * 0.13, -minDim * 0.16, minDim * 0.23, -minDim * 0.05);
+    ctx.lineTo(minDim * 0.27, minDim * 0.32);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#a86b42';
+    ctx.fillRect(-minDim * 0.036, -minDim * 0.18, minDim * 0.072, minDim * 0.06);
+
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.24, -minDim * 0.03); ctx.quadraticCurveTo(-minDim * 0.16, -minDim * 0.19, -minDim * 0.07, -minDim * 0.12);
+    ctx.moveTo(minDim * 0.24, -minDim * 0.03); ctx.quadraticCurveTo(minDim * 0.16, -minDim * 0.19, minDim * 0.07, -minDim * 0.12);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(253, 224, 130, 0.55)'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-minDim * 0.11, -minDim * 0.1); ctx.lineTo(minDim * 0.08, minDim * 0.2); ctx.moveTo(minDim * 0.11, -minDim * 0.1); ctx.lineTo(-minDim * 0.08, minDim * 0.2); ctx.stroke();
+    ctx.fillStyle = accent; ctx.shadowColor = accent; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(0, minDim * 0.02, minDim * 0.028, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    const fGrad = ctx.createLinearGradient(-minDim * 0.08, -minDim * 0.34, minDim * 0.08, -minDim * 0.14);
+    fGrad.addColorStop(0, '#e3ad7c'); fGrad.addColorStop(0.5, '#c88352'); fGrad.addColorStop(1, '#7c4328');
+    ctx.fillStyle = '#180c14';
+    ctx.beginPath(); ctx.arc(-minDim * 0.01, -minDim * 0.385, minDim * 0.045, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-minDim * 0.095, -minDim * 0.24, minDim * 0.025, minDim * 0.07, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(minDim * 0.095, -minDim * 0.24, minDim * 0.025, minDim * 0.07, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(-minDim * 0.092, -minDim * 0.21, minDim * 0.015, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(minDim * 0.092, -minDim * 0.21, minDim * 0.015, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = fGrad; ctx.strokeStyle = rimCol; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.082, -minDim * 0.285);
+    ctx.lineTo(minDim * 0.082, -minDim * 0.285);
+    ctx.quadraticCurveTo(minDim * 0.088, -minDim * 0.195, minDim * 0.045, -minDim * 0.16);
+    ctx.lineTo(0, -minDim * 0.145);
+    ctx.lineTo(-minDim * 0.045, -minDim * 0.16);
+    ctx.quadraticCurveTo(-minDim * 0.088, -minDim * 0.195, -minDim * 0.082, -minDim * 0.285);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(92, 42, 24, 0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, -minDim * 0.255); ctx.lineTo(-minDim * 0.008, -minDim * 0.2); ctx.lineTo(minDim * 0.012, -minDim * 0.196); ctx.stroke();
+    ctx.fillStyle = '#140810';
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.09, -minDim * 0.29);
+    ctx.quadraticCurveTo(0, -minDim * 0.39, minDim * 0.09, -minDim * 0.29);
+    ctx.lineTo(minDim * 0.08, -minDim * 0.26);
+    ctx.quadraticCurveTo(0, -minDim * 0.32, -minDim * 0.08, -minDim * 0.26);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = isSun ? '#d97706' : '#b91c1c';
+    ctx.fillRect(-minDim * 0.086, -minDim * 0.3, minDim * 0.172, minDim * 0.024);
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.moveTo(0, -minDim * 0.312); ctx.lineTo(minDim * 0.016, -minDim * 0.288); ctx.lineTo(0, -minDim * 0.27); ctx.lineTo(-minDim * 0.016, -minDim * 0.288); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.moveTo(0, -minDim * 0.272); ctx.lineTo(-4.5, -minDim * 0.246); ctx.lineTo(4.5, -minDim * 0.246); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#180c14'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.06, -minDim * 0.252); ctx.lineTo(-minDim * 0.016, -minDim * 0.238);
+    ctx.moveTo(minDim * 0.06, -minDim * 0.252); ctx.lineTo(minDim * 0.016, -minDim * 0.238);
+    ctx.stroke();
+    ctx.fillStyle = eyeCol; ctx.shadowColor = accent; ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.056, -minDim * 0.236); ctx.lineTo(-minDim * 0.018, -minDim * 0.226); ctx.lineTo(-minDim * 0.048, -minDim * 0.214); ctx.closePath();
+    ctx.moveTo(minDim * 0.056, -minDim * 0.236); ctx.lineTo(minDim * 0.018, -minDim * 0.226); ctx.lineTo(minDim * 0.048, -minDim * 0.214); ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  function drawChakramCutscene3D(prog) {
+    const alpha = prog < 0.14 ? prog / 0.14 : (prog > 0.86 ? Math.max(0, (1 - prog) / 0.14) : 1);
+    const camPanX = (prog - 0.5) * -72;
+    const camPanY = Math.sin(prog * Math.PI) * -12;
+    const zoom = 1.0 + prog * 0.14;
+    const cx = VIEW_W * 0.5, cy = VIEW_H * 0.5;
+    const minDim = Math.min(VIEW_W, VIEW_H);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const bg = ctx.createRadialGradient(cx, cy, minDim * 0.06, cx, cy, VIEW_W * 0.78);
+    bg.addColorStop(0, 'rgba(146, 64, 14, 0.56)');
+    bg.addColorStop(0.55, 'rgba(69, 26, 3, 0.76)');
+    bg.addColorStop(1, 'rgba(12, 5, 10, 0.92)');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    ctx.save();
+    ctx.translate(cx - camPanX * 0.35, cy + camPanY * 0.35);
+    ctx.scale(zoom, zoom * 0.68);
+    ctx.rotate(prog * 3.2);
+    const wR = minDim * (0.28 + Math.sin(prog * Math.PI) * 0.1);
+    ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 5; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(0, 0, wR, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, wR * 0.72, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      ctx.save(); ctx.rotate((i / 12) * Math.PI * 2);
+      ctx.strokeStyle = i % 2 === 0 ? '#fde68a' : '#fb923c'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(wR * 0.18, 0); ctx.lineTo(wR * 1.12, 0); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    drawIllustratedHeroBust(cx - camPanX * 0.6, cy + minDim * 0.24 + camPanY * 0.6, minDim, zoom, prog, 'chakram');
+
+    const sweep = clamp((prog - 0.14) / 0.62, 0, 1);
+    // Arc wide across chest/lower foreground so the warrior's sculpted face stays 100% unobstructed!
+    const chX = cx + (sweep - 0.5) * VIEW_W * 0.74;
+    const chY = cy + minDim * 0.22 + Math.sin(sweep * Math.PI) * minDim * 0.08;
+    ctx.save();
+    ctx.translate(chX, chY);
+    ctx.rotate(prog * 18);
+    drawOrnateChakram(minDim * (0.095 + Math.sin(prog * Math.PI) * 0.045), prog * 10, 0.95);
+    ctx.restore();
+
+    if (prog > 0.15 && prog < 0.85) {
+      ctx.strokeStyle = 'rgba(253, 224, 130, 0.68)'; ctx.lineWidth = 5; ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.moveTo(cx - VIEW_W * 0.36, cy + minDim * 0.24); ctx.quadraticCurveTo(cx, cy + minDim * 0.36, chX, chY); ctx.stroke();
+    }
+    if (prog > 0.68 && prog < 0.94) {
+      const fp = Math.sin(((prog - 0.68) / 0.26) * Math.PI);
+      const fg = ctx.createRadialGradient(cx, cy, 18, cx, cy, VIEW_W * 0.58);
+      fg.addColorStop(0, `rgba(255, 248, 200, ${fp * 0.55})`);
+      fg.addColorStop(0.5, `rgba(245, 158, 11, ${fp * 0.32})`);
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fg; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    ctx.restore();
   }
 
   function drawRaktaCutscene3D(prog) {
@@ -3686,71 +3902,8 @@
     }
     ctx.restore();
 
-    // Layer 2 (0.8x): Dramatic sculpted Indian warrior silhouette (layered cape, armor pauldrons, bun & headband!)
-    ctx.save();
-    ctx.translate(cx - camPanX * 0.62, cy + minDim * 0.24 + camPanY * 0.6);
-    ctx.scale(zoom * 1.04, zoom * 1.04);
-    const wind = Math.sin(prog * Math.PI * 3.2) * 18;
-    // Flowing billowing outer cape wings
-    for (const side of [-1, 1]) {
-      const wv = wind * side;
-      ctx.fillStyle = side < 0 ? 'rgba(98, 16, 30, 0.9)' : 'rgba(138, 28, 36, 0.78)';
-      ctx.beginPath();
-      ctx.moveTo(side * minDim * 0.12, -minDim * 0.14);
-      ctx.quadraticCurveTo(side * minDim * 0.36, -minDim * 0.02 + wv * 0.6, side * minDim * 0.48, minDim * 0.3 + wv);
-      ctx.lineTo(side * minDim * 0.14, minDim * 0.3);
-      ctx.closePath(); ctx.fill();
-    }
-    // Streaming crimson headband ribbon tails
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.moveTo(-minDim * 0.08, -minDim * 0.28);
-    ctx.quadraticCurveTo(-minDim * 0.26, -minDim * 0.34 + wind * 0.5, -minDim * 0.36, -minDim * 0.22 + wind);
-    ctx.quadraticCurveTo(-minDim * 0.22, -minDim * 0.28 + wind * 0.4, -minDim * 0.08, -minDim * 0.24);
-    ctx.closePath(); ctx.fill();
-    // Armored torso & sculpted curved Surya shoulder pauldrons
-    const torsoG = ctx.createLinearGradient(0, -minDim * 0.14, 0, minDim * 0.3);
-    torsoG.addColorStop(0, '#2a0c1c'); torsoG.addColorStop(1, '#11040c');
-    ctx.fillStyle = torsoG;
-    ctx.strokeStyle = 'rgba(255, 80, 115, 0.7)'; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-minDim * 0.26, minDim * 0.32);
-    ctx.lineTo(-minDim * 0.22, -minDim * 0.05);
-    ctx.quadraticCurveTo(-minDim * 0.12, -minDim * 0.16, 0, -minDim * 0.14);
-    ctx.quadraticCurveTo(minDim * 0.12, -minDim * 0.16, minDim * 0.22, -minDim * 0.05);
-    ctx.lineTo(minDim * 0.26, minDim * 0.32);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Gold shoulder rims + chest Surya X-strap
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)'; ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-minDim * 0.24, -minDim * 0.04); ctx.quadraticCurveTo(-minDim * 0.16, -minDim * 0.18, -minDim * 0.07, -minDim * 0.12);
-    ctx.moveTo(minDim * 0.24, -minDim * 0.04); ctx.quadraticCurveTo(minDim * 0.16, -minDim * 0.18, minDim * 0.07, -minDim * 0.12);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-minDim * 0.11, -minDim * 0.1); ctx.lineTo(minDim * 0.08, minDim * 0.2); ctx.moveTo(minDim * 0.11, -minDim * 0.1); ctx.lineTo(-minDim * 0.08, minDim * 0.2); ctx.stroke();
-    // Warrior head (sculpted jaw + hair topknot + crimson headband!)
-    ctx.fillStyle = '#180712';
-    ctx.strokeStyle = 'rgba(255, 80, 115, 0.65)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, -minDim * 0.35, minDim * 0.044, 0, Math.PI * 2); ctx.fill(); // topknot bun
-    ctx.beginPath();
-    ctx.moveTo(-minDim * 0.078, -minDim * 0.28);
-    ctx.quadraticCurveTo(-minDim * 0.086, -minDim * 0.19, 0, -minDim * 0.145);
-    ctx.quadraticCurveTo(minDim * 0.086, -minDim * 0.19, minDim * 0.078, -minDim * 0.28);
-    ctx.quadraticCurveTo(0, -minDim * 0.36, -minDim * 0.078, -minDim * 0.28);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#b91c1c';
-    ctx.fillRect(-minDim * 0.082, -minDim * 0.29, minDim * 0.164, minDim * 0.022);
-    // Glowing golden-crimson slanted warrior eyes + tilak
-    const eyeCol = prog > 0.68 ? '#fde68a' : '#ff2a55';
-    ctx.fillStyle = eyeCol; ctx.shadowColor = '#ff2a55'; ctx.shadowBlur = 16;
-    ctx.beginPath();
-    ctx.moveTo(-minDim * 0.052, -minDim * 0.245); ctx.lineTo(-minDim * 0.016, -minDim * 0.232); ctx.lineTo(-minDim * 0.044, -minDim * 0.224); ctx.closePath();
-    ctx.moveTo(minDim * 0.052, -minDim * 0.245); ctx.lineTo(minDim * 0.016, -minDim * 0.232); ctx.lineTo(minDim * 0.044, -minDim * 0.224); ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#ff2a55';
-    ctx.beginPath(); ctx.moveTo(0, -minDim * 0.278); ctx.lineTo(-3.5, -minDim * 0.252); ctx.lineTo(3.5, -minDim * 0.252); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.restore();
+    // Layer 2 (0.8x): Illustrated mythic Indian warrior bust (warm skin, brow, jaw, eyes, kundal, armor!)
+    drawIllustratedHeroBust(cx - camPanX * 0.62, cy + minDim * 0.24 + camPanY * 0.6, minDim, zoom, prog, 'rakta');
 
     // Layer 3 (1.2x): Massive close-up curved Talwar blade cutting diagonally across 3D plane!
     const bladeLen = minDim * 0.92;
@@ -4402,27 +4555,36 @@
     ctx.closePath();
     ctx.fill();
 
-    // Sculpted head & jawline
-    ctx.fillStyle = '#d49a6a';
+    // Sculpted mythic face (warm sunlit shading, jawline, nose bridge, ear kundal, fierce eyes & topknot!)
+    const fg = ctx.createLinearGradient(-8, hy - 9, 10, hy + 10);
+    fg.addColorStop(0, '#e3ad7c'); fg.addColorStop(0.55, '#cf8f5c'); fg.addColorStop(1, '#9d6038');
+    ctx.fillStyle = fg;
     ctx.beginPath();
-    ctx.arc(0, hy, 10, 0, Math.PI * 2);
-    ctx.fill();
-    // Hair cap
-    ctx.fillStyle = '#1b0f17';
+    ctx.moveTo(-9, hy - 6); ctx.lineTo(9, hy - 6);
+    ctx.lineTo(11, hy + 1);
+    ctx.lineTo(9.2, hy + 3);
+    ctx.lineTo(8, hy + 8);
+    ctx.lineTo(0, hy + 10.5);
+    ctx.lineTo(-8, hy + 7);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(-4.5, hy + 3.5, 2.3, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#180c14';
+    ctx.beginPath(); ctx.arc(-7.5, hy - 11.5, 4.8, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath();
-    ctx.arc(-1.5, hy - 3, 10.6, Math.PI * 0.85, Math.PI * 2.02);
-    ctx.closePath();
-    ctx.fill();
-    // Crimson warrior headband & gold crest
+    ctx.arc(-1, hy - 3.5, 10.8, Math.PI * 0.88, Math.PI * 2.02);
+    ctx.lineTo(10, hy - 2); ctx.lineTo(5, hy - 4); ctx.lineTo(-2, hy + 3);
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = p.raktaTimer > 0 ? '#ff1e56' : '#dc2626';
-    ctx.fillRect(-10, hy - 5.5, 20, 3.2);
+    ctx.fillRect(-10, hy - 6.2, 20, 3.4);
     ctx.fillStyle = '#fbbf24';
-    ctx.beginPath(); ctx.moveTo(6, hy - 7); ctx.lineTo(10.5, hy - 4); ctx.lineTo(6, hy - 1.5); ctx.closePath(); ctx.fill();
-    // Glowing fierce eye & tilak
-    ctx.fillStyle = p.raktaTimer > 0 ? '#ff2a55' : '#fde047';
-    ctx.fillRect(6, hy - 2.5, 2.2, 2.5);
-    ctx.fillStyle = p.raktaTimer > 0 ? '#ffccd8' : '#fff';
-    ctx.beginPath(); ctx.moveTo(3, hy + 0.5); ctx.lineTo(8.5, hy - 0.5); ctx.lineTo(7, hy + 2.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6, hy - 7.8); ctx.lineTo(11, hy - 4.4); ctx.lineTo(6, hy - 1.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1b0c14';
+    ctx.beginPath(); ctx.moveTo(2.5, hy - 2.4); ctx.lineTo(9.2, hy - 0.8); ctx.lineTo(9.2, hy + 0.5); ctx.lineTo(2.5, hy - 1.1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.raktaTimer > 0 ? '#ffccd8' : '#fef08a';
+    ctx.beginPath(); ctx.moveTo(3.2, hy + 0.8); ctx.lineTo(8.8, hy + 0.2); ctx.lineTo(7.4, hy + 2.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p.raktaTimer > 0 ? '#ff1e56' : '#ef4444';
+    ctx.fillRect(8.4, hy - 4.4, 2, 3.4);
 
     // === ARMS + WEAPONS ===
     if (p.ritualTimer > 0) {
