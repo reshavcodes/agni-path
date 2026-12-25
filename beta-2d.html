@@ -389,7 +389,7 @@
     z-index: 9;
     display: none;
   }
-  .subtitle-bar.show { display: block; animation: whisperIn 0.28s ease; }
+  .subtitle-bar.show { display: none !important; }
   @keyframes whisperIn {
     from { opacity: 0; transform: translate(-50%, 6px); }
     to { opacity: 1; transform: translate(-50%, 0); }
@@ -1258,15 +1258,55 @@
     loadHindiVoice();
   }
 
-  function speakHindi(text, pitch = 1.0, rate = 1.02) {
-    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+  function playMonsterLayer(role) {
+    if (!sfxEnabled || !audioCtx || !masterGain || audioCtx.state !== 'running') return;
+    try {
+      const t = audioCtx.currentTime;
+      if (role === 'asura') {
+        // Deep sub-bass demonic growl layered underneath Stone Asura voice!
+        const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+        const lp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+        o1.type = 'sawtooth'; o1.frequency.setValueAtTime(56, t); o1.frequency.exponentialRampToValueAtTime(34, t + 1.8);
+        o2.type = 'triangle'; o2.frequency.setValueAtTime(84, t); o2.frequency.exponentialRampToValueAtTime(48, t + 1.8);
+        lp.type = 'lowpass'; lp.frequency.value = 180;
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.32, t + 0.14); g.gain.exponentialRampToValueAtTime(0.001, t + 1.9);
+        o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(masterGain);
+        o1.start(t); o2.start(t); o1.stop(t + 1.95); o2.stop(t + 1.95);
+        noiseBurst(1.1, 140, 0.22, 0.05);
+      } else if (role === 'boss1') {
+        tone(110, 68, 0.75, 'sawtooth', 0.18, 0);
+        tone(220, 165, 0.55, 'triangle', 0.12, 0.06);
+      } else if (role === 'hero') {
+        tone(146.8, 146.8, 0.9, 'triangle', 0.16, 0);
+      } else if (role === 'guru') {
+        tone(293.7, 292, 1.0, 'sine', 0.1, 0);
+      }
+    } catch (_) {}
+  }
+
+  function speakHindi(text, pitchOrRole = 1.0, rate = 1.02) {
+    if (!voiceEnabled) return;
+    let pitch = 1.0, spd = rate, role = null;
+    if (typeof pitchOrRole === 'string') {
+      role = pitchOrRole;
+      if (role === 'asura') { pitch = 0.34; spd = 0.72; }
+      else if (role === 'boss1') { pitch = 0.58; spd = 0.85; }
+      else if (role === 'hero') { pitch = 0.78; spd = 0.92; }
+      else if (role === 'guru') { pitch = 0.84; spd = 0.86; }
+    } else {
+      pitch = pitchOrRole;
+      if (pitch <= 0.55) role = 'asura';
+      else if (pitch <= 0.72) role = 'boss1';
+    }
+    if (role) playMonsterLayer(role);
+    if (!('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'hi-IN';
       if (hiVoice) u.voice = hiVoice;
-      u.pitch = pitch;
-      u.rate = rate;
+      u.pitch = Math.max(0.2, Math.min(2.0, pitch));
+      u.rate = Math.max(0.55, Math.min(1.6, spd));
       u.volume = 1.0;
       window.speechSynthesis.speak(u);
     } catch (_) {}
@@ -1552,7 +1592,7 @@
   let currentZone = '';
   let mantraHintShown = false;
   let camZoom = 1.0;
-  let cutscene = { active: false, timer: 0, dur: 1.65, firstDone: false, flareFired: false };
+  let cutscene = { active: false, timer: 0, dur: 2.85, firstDone: false, flareFired: false, cutSparkFired: false, drips: [], hpCost: 0 };
 
   // Player
   const player = {
@@ -1663,12 +1703,12 @@
 
   function spawnEnemies() {
     enemies = [
-      // Zone 1 guards
-      { kind: 'sentinel', x: 740, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp: 65, maxHp: 65, patrolMin: 610, patrolMax: 910, facing: -1, atkCd: 1.2, state: 'patrol', windup: 0, hitFlash: 0, xp: 24, coinVal: 14 },
-      { kind: 'wisp', x: 960, y: 310, w: 32, h: 32, baseY: 310, hp: 45, maxHp: 45, patrolMin: 820, patrolMax: 1180, facing: -1, atkCd: 2.0, bob: 0, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp: 22, coinVal: 12 },
-      { kind: 'sentinel', x: 1220, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp: 75, maxHp: 75, patrolMin: 1080, patrolMax: 1390, facing: -1, atkCd: 1.1, state: 'patrol', windup: 0, hitFlash: 0, xp: 28, coinVal: 16 },
+      // Zone 1 guards (tougher HP + Guard Stance & Lunge Slam / Blink & Fire-Ring!)
+      { kind: 'sentinel', x: 740, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp: 135, maxHp: 135, patrolMin: 610, patrolMax: 910, facing: -1, atkCd: 1.15, state: 'patrol', windup: 0, guardTimer: 0, guardCd: 2.8, lungeTimer: 0, hitFlash: 0, xp: 32, coinVal: 18 },
+      { kind: 'wisp', x: 960, y: 310, w: 32, h: 32, baseY: 310, hp: 82, maxHp: 82, patrolMin: 820, patrolMax: 1180, facing: -1, atkCd: 1.9, blinkCd: 3.4, ringCd: 4.2, bob: 0, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp: 30, coinVal: 16 },
+      { kind: 'sentinel', x: 1220, y: GROUND_Y - 56, w: 36, h: 56, vx: 0, vy: 0, hp: 155, maxHp: 155, patrolMin: 1080, patrolMax: 1390, facing: -1, atkCd: 1.05, state: 'patrol', windup: 0, guardTimer: 0, guardCd: 2.6, lungeTimer: 0, hitFlash: 0, xp: 36, coinVal: 20 },
       // Ascent bridge guard
-      { kind: 'wisp', x: 2680, y: 300, w: 32, h: 32, baseY: 300, hp: 58, maxHp: 58, patrolMin: 2500, patrolMax: 2920, facing: -1, atkCd: 1.8, bob: 1.4, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp: 30, coinVal: 18 },
+      { kind: 'wisp', x: 2680, y: 300, w: 32, h: 32, baseY: 300, hp: 96, maxHp: 96, patrolMin: 2500, patrolMax: 2920, facing: -1, atkCd: 1.75, blinkCd: 3.0, ringCd: 3.8, bob: 1.4, hitFlash: 0, hasMagicBarrier: true, barrierFlash: 0, xp: 38, coinVal: 22 },
     ];
   }
 
@@ -1692,28 +1732,34 @@
       name: 'Chakram Rakshak',
       x: 2140, y: GROUND_Y - 82, w: 50, h: 82,
       vx: 0, vy: 0, facing: -1,
-      hp: 260, maxHp: 260,
+      hp: 560, maxHp: 560,
       phase: 1,
-      state: 'idle', stateTimer: 1.0,
+      state: 'idle', stateTimer: 0.95,
       patternIdx: 0,
       hitFlash: 0, stagger: 0,
       arenaMin: 1520, arenaMax: 2330,
       active: false, spinAngle: 0,
-      xp: 95, coinDrop: 65
+      throwCount: 0,
+      // Articulated pose rig for independent body-part movement!
+      rig: { torsoLean: 0, headTilt: 0, armL: 0.2, armR: -0.2, crouch: 0, stride: 0 },
+      xp: 130, coinDrop: 85
     };
     boss2 = boss2Defeated ? null : {
       id: 2,
       name: 'Stone Asura (Pashaan Asura)',
       x: 3860, y: GROUND_Y - 122, w: 86, h: 122,
       vx: 0, vy: 0, facing: -1,
-      hp: 460, maxHp: 460,
+      hp: 920, maxHp: 920,
       phase: 1,
-      state: 'idle', stateTimer: 1.1,
+      state: 'idle', stateTimer: 1.05,
       patternIdx: 0,
       hitFlash: 0, stagger: 0,
       arenaMin: 3160, arenaMax: 4130,
       active: false, chargeGlow: 0,
-      xp: 160, coinDrop: 120
+      slamSide: 0, volleyFired: 0,
+      // Articulated pose rig for independent 4-arm / jaw / torso movement!
+      rig: { torsoLean: 0, headTilt: 0, jawOpen: 0, armL: 0, armR: 0, elbowL: 0, elbowR: 0, specL: 0, specR: 0, stomp: 0 },
+      xp: 220, coinDrop: 150
     };
   }
 
@@ -1937,11 +1983,18 @@
   }
 
   function showSubtitle(speaker, text, dur = 4.0, speak = true, pitch = 1.0, speechText = null) {
-    ui.subSpeaker.textContent = speaker;
-    ui.subText.textContent = text;
-    ui.subtitleBar.classList.add('show');
-    subtitleTimer = dur;
-    if (speak) speakHindi(speechText || text, pitch, 1.0);
+    // Big on-screen subtitles disabled — use character-specific Hindi AI voice instead!
+    subtitleTimer = 0;
+    ui.subtitleBar.classList.remove('show');
+    if (speak) {
+      let role = pitch;
+      const sp = String(speaker || '').toLowerCase();
+      if (sp.includes('asura') || sp.includes('maha-maya') || sp.includes('savdhaan')) role = 'asura';
+      else if (sp.includes('chakram')) role = 'boss1';
+      else if (sp.includes('guru')) role = 'guru';
+      else if (sp.includes('rakta')) role = 'hero';
+      speakHindi(speechText || text, role, 1.0);
+    }
   }
 
   function switchWeapon(w) {
@@ -2166,19 +2219,19 @@
       if (cutscene.active) return;
       const hpCost = Math.max(1, Math.round(player.maxHp * player.raktaCostPct));
       player.hp = Math.max(1, player.hp - hpCost);
-      const dur = cutscene.firstDone ? 1.05 : 1.65;
-      cutscene = { active: true, timer: dur, dur, firstDone: true, flareFired: false, hpCost };
+      const dur = cutscene.firstDone ? 1.75 : 2.9;
+      cutscene = { active: true, timer: dur, dur, firstDone: true, flareFired: false, cutSparkFired: false, drips: [], hpCost };
       player.ritualTimer = dur;
       player.vx = 0;
-      player.invuln = Math.max(player.invuln, dur + 0.4);
+      player.invuln = Math.max(player.invuln, dur + 0.55);
       SFX.ritual();
       if (!hudEl) hudEl = document.querySelector('.hud');
       if (hudEl) hudEl.classList.add('cut-hide');
       ui.cutTop.classList.add('open');
       ui.cutBot.classList.add('open');
       ui.cutMantraTitle.textContent = 'Rakta-Agni... Jagrit Ho';
-      setTimeout(() => { if (cutscene.active) ui.cutMantra.classList.add('show'); }, 180);
-      speakHindi('रक्त-अग्नि… जाग्रत हो! अब महा-माया को काटूँगा!', 0.88, 0.94);
+      setTimeout(() => { if (cutscene.active) ui.cutMantra.classList.add('show'); }, 320);
+      speakHindi('रक्त-अग्नि… जाग्रत हो! अब महा-माया को काटूँगा!', 'hero');
       spawnParticles(player.x + 16, player.y + 24, 18, '#ff1e56', 160, 4, 0.65, -35);
       updateHUD();
     } else if (player.weapon === 'chakram') {
@@ -2249,6 +2302,17 @@
       SFX.blockedFail();
       spawnParticles(target.x + target.w / 2, target.y + target.h / 2, 10, '#c084fc', 180, 3.2, 0.28, 0);
       addFloat(target.x + target.w / 2, target.y - 16, 'Magic Barrier! [R]', '#e879f9', 15);
+      shake = Math.max(shake, 3);
+      return;
+    }
+    // Stone Sentinel frontal Guard Stance reduces normal damage (dash behind or Rakta/3rd-hit breaks it!)
+    if (!isBoss && target.kind === 'sentinel' && target.guardTimer > 0 && !fromChakram && player.raktaTimer <= 0 && dir !== target.facing && player.combo < 3) {
+      const reduced = Math.max(4, Math.round(dmg * 0.28));
+      target.hp -= reduced;
+      target.hitFlash = 0.08;
+      SFX.blockedFail();
+      spawnParticles(target.x + target.w / 2, target.y + 22, 12, '#fde68a', 220, 3.2, 0.28, 120);
+      addFloat(target.x + target.w / 2, target.y - 16, `Guard! ${reduced}`, '#fcd34d', 14);
       shake = Math.max(shake, 3);
       return;
     }
@@ -2402,7 +2466,7 @@
       5.5,
       true,
       0.85,
-      'सावधान! असुर क्रोधित है! तलवार चुनकर रक्त-मंत्र सिद्ध करो और महा-माया के दो टुकड़े करो!'
+      'महा-माया जाग्रत हो! मूर्ख मानव, अब कोई नहीं बच सकता!'
     );
     mantraHintShown = true;
     updateHUD();
@@ -2449,48 +2513,71 @@
     if (boss2 && boss2.barrierFlash > 0) boss2.barrierFlash = Math.max(0, boss2.barrierFlash - dtBase);
     enemies.forEach(e => { if (e.barrierFlash > 0) e.barrierFlash = Math.max(0, e.barrierFlash - dtBase); });
 
-    // === ELDEN RING–STYLE RAKTA-MANTRA CUTSCENE TIMELINE ===
+    // === TIME-DILATION RAKTA-MANTRA CUTSCENE (World = 15% Slow-Mo, Cutscene = 100% Normal Speed!) ===
     if (cutscene.active) {
       cutscene.timer -= dtBase;
       player.ritualTimer = Math.max(0, cutscene.timer);
-      const prog = 1 - Math.max(0, cutscene.timer) / cutscene.dur;
+      const prog = clamp(1 - Math.max(0, cutscene.timer) / cutscene.dur, 0, 1);
 
-      // Keep camera smoothly centered right on Hero during zoom-in!
+      // Smoothly dolly camera onto Hero
       const targetCamX = clamp(player.x + player.w / 2 - VIEW_W * 0.5, 0, Math.max(0, WORLD_W - VIEW_W));
       const targetCamY = player.y + player.h * 0.5 - VIEW_H * 0.5;
-      camX += (targetCamX - camX) * Math.min(1, dtBase * 8);
-      camY += (targetCamY - camY) * Math.min(1, dtBase * 8);
+      camX += (targetCamX - camX) * Math.min(1, dtBase * 6.5);
+      camY += (targetCamY - camY) * Math.min(1, dtBase * 6.5);
 
-      // Slow drifting crimson droplets during blood-draw beat (0.28 -> 0.72)
-      if (prog > 0.25 && prog < 0.76 && Math.random() < 0.65) {
-        particles.push({
-          x: player.x + 16 + player.facing * (8 + Math.random() * 28),
-          y: player.y + 26 + (Math.random() - 0.5) * 14,
-          vx: (Math.random() - 0.5) * 55,
-          vy: -30 - Math.random() * 75,
-          r: 1.8 + Math.random() * 2.6,
-          color: Math.random() > 0.28 ? '#ff1e56' : '#ffd166',
-          life: 0.75, maxLife: 0.75, gravity: -18
-        });
+      // WORLD RUNS IN EERIE 15% SLOW-MOTION while cutscene runs crisp at 60fps!
+      const worldDt = dtBase * 0.15;
+      updateEnemies(worldDt);
+      if (boss1 && boss1.active) updateBoss1(worldDt);
+      if (boss2 && boss2.active) updateBoss2(worldDt);
+      updateProjectiles(worldDt);
+      updateSlicedHalves(worldDt);
+      updateEffects(worldDt * 1.4);
+
+      // Metallic cut spark when left hand bites the blade edge (~26%)
+      if (!cutscene.cutSparkFired && prog >= 0.26) {
+        cutscene.cutSparkFired = true;
+        tone(1480, 520, 0.12, 'sawtooth', 0.22);
+        shake = Math.max(shake, 5);
       }
 
-      // Dramatic ignition flare beat at 72%!
+      // Real-time 3D-parallax blood droplets trailing off sliding hand (0.24 -> 0.68)
+      if (prog > 0.24 && prog < 0.70 && Math.random() < 0.85) {
+        const smear = clamp((prog - 0.24) / 0.44, 0, 1);
+        cutscene.drips.push({
+          t: smear,
+          ox: (Math.random() - 0.5) * 26,
+          oy: (Math.random() - 0.5) * 14,
+          vx: -35 + Math.random() * 110,
+          vy: 45 + Math.random() * 130,
+          r: 2 + Math.random() * 3.8,
+          life: 0.95, maxLife: 0.95,
+          gold: Math.random() > 0.62
+        });
+      }
+      for (let i = cutscene.drips.length - 1; i >= 0; i--) {
+        const d = cutscene.drips[i];
+        d.ox += d.vx * dtBase;
+        d.oy += d.vy * dtBase;
+        d.vy += 120 * dtBase;
+        d.life -= dtBase;
+        if (d.life <= 0) cutscene.drips.splice(i, 1);
+      }
+
+      // Dramatic Ignition Shockwave at 72%!
       if (!cutscene.flareFired && prog >= 0.72) {
         cutscene.flareFired = true;
         player.raktaTimer = player.raktaMaxDur;
-        flashAlpha = 0.52;
-        flashColor = '#ffd2a6';
-        shake = 14;
-        shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 10, maxR: 210, color: '#ff2a55', life: 0.58, maxLife: 0.58 });
-        shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 6, maxR: 150, color: '#fde68a', life: 0.45, maxLife: 0.45 });
-        spawnParticles(player.x + 16, player.y + 26, 36, '#ff1e56', 290, 4.5, 0.7, -40);
-        spawnParticles(player.x + 16, player.y + 26, 22, '#fde68a', 240, 3.8, 0.6, -55);
+        flashAlpha = 0.58;
+        flashColor = '#ffd8a8';
+        shake = 18;
+        shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 10, maxR: 250, color: '#ff2a55', life: 0.62, maxLife: 0.62 });
+        shockwaves.push({ x: player.x + 16, y: player.y + 28, r: 6, maxR: 175, color: '#fde68a', life: 0.48, maxLife: 0.48 });
+        spawnParticles(player.x + 16, player.y + 26, 40, '#ff1e56', 310, 4.5, 0.72, -45);
+        spawnParticles(player.x + 16, player.y + 26, 26, '#fde68a', 260, 3.8, 0.62, -55);
         SFX.magicSlice();
         updateHUD();
       }
-
-      // Let particles & shockwaves breathe beautifully during cutscene!
-      updateEffects(dtBase * 0.6);
 
       // Finish or skip via Space / Escape
       if (cutscene.timer <= 0 || justPressed['Space'] || justPressed['Escape']) {
@@ -2499,6 +2586,7 @@
           flashAlpha = 0.35; flashColor = '#ff2a55';
         }
         cutscene.active = false;
+        cutscene.drips = [];
         player.ritualTimer = 0;
         if (!hudEl) hudEl = document.querySelector('.hud');
         if (hudEl) hudEl.classList.remove('cut-hide');
@@ -2937,42 +3025,87 @@
       const dist = Math.hypot(player.x - e.x, player.y - e.y);
 
       if (e.kind === 'sentinel') {
-        if (Math.abs(distX) < 280 && Math.abs(player.y - e.y) < 120) {
+        if (e.guardTimer > 0) e.guardTimer -= dt;
+        if (e.guardCd > 0) e.guardCd -= dt;
+        if (e.lungeTimer > 0) e.lungeTimer -= dt;
+
+        if (Math.abs(distX) < 310 && Math.abs(player.y - e.y) < 130) {
           e.facing = distX >= 0 ? 1 : -1;
-          if (Math.abs(distX) > 64) e.vx += (e.facing * 125 - e.vx) * Math.min(1, dt * 6);
-          else {
+          // Unique Action 1: Tactical Guard/Brace Stance when player is close!
+          if (Math.abs(distX) < 120 && e.guardCd <= 0 && e.windup <= 0) {
+            e.guardTimer = 1.45;
+            e.guardCd = 4.2;
+            e.vx *= 0.25;
+            addFloat(e.x + e.w / 2, e.y - 16, 'Guard!', '#fcd34d', 12);
+          } else if (e.guardTimer > 0) {
+            e.vx *= 0.72;
+          } else if (Math.abs(distX) > 74) {
+            e.vx += (e.facing * 145 - e.vx) * Math.min(1, dt * 6.5);
+          } else {
             e.vx *= 0.8;
             e.atkCd -= dt;
             if (e.atkCd <= 0) {
-              e.atkCd = 1.65;
-              e.windup = 0.45;
+              e.atkCd = 1.45;
+              e.windup = 0.48;
             }
           }
         } else {
           if (e.x <= e.patrolMin) e.facing = 1;
           if (e.x >= e.patrolMax) e.facing = -1;
-          e.vx = e.facing * 65;
+          e.vx = e.facing * 72;
         }
+        // Unique Action 2: Telegraphed Lunge Gada Slam with shockwave!
         if (e.windup > 0) {
           e.windup -= dt;
-          if (e.windup <= 0 && Math.abs(distX) < 88 && Math.abs(player.y - e.y) < 70) {
-            damagePlayer(14, e.facing, false);
+          if (e.windup <= 0) {
+            e.vx = e.facing * 260;
+            e.lungeTimer = 0.18;
+            SFX.bossSlam();
+            shake = Math.max(shake, 5);
+            shockwaves.push({ x: e.x + e.w / 2 + e.facing * 24, y: GROUND_Y - 2, r: 8, maxR: 88, color: '#fb923c', life: 0.28, maxLife: 0.28 });
+            if (Math.abs(distX) < 105 && Math.abs(player.y - e.y) < 76) {
+              damagePlayer(21, e.facing, false);
+            }
           }
         }
-        e.x = clamp(e.x + e.vx * dt, e.patrolMin - 60, e.patrolMax + 60);
+        e.x = clamp(e.x + e.vx * dt, e.patrolMin - 75, e.patrolMax + 75);
       } else if (e.kind === 'wisp') {
-        e.bob += dt * 3;
+        e.bob += dt * 3.2;
         e.y = e.baseY + Math.sin(e.bob) * 20;
-        if (dist < 420) {
+        if (e.blinkCd > 0) e.blinkCd -= dt;
+        if (e.ringCd > 0) e.ringCd -= dt;
+
+        if (dist < 460) {
           e.facing = distX >= 0 ? 1 : -1;
+          // Unique Action 1: Blink Teleport to reposition!
+          if (e.blinkCd <= 0) {
+            e.blinkCd = 3.8 + Math.random() * 1.4;
+            spawnParticles(e.x + 16, e.y + 16, 14, '#d946ef', 190, 3.8, 0.35, 0);
+            e.x = clamp(e.patrolMin + Math.random() * (e.patrolMax - e.patrolMin), e.patrolMin, e.patrolMax);
+            e.baseY = 250 + Math.random() * 105;
+            spawnParticles(e.x + 16, e.y + 16, 14, '#fb923c', 190, 3.8, 0.35, 0);
+          }
+          // Unique Action 2: 4-Orb Radial Fire-Ring Burst (requires [R] Rakta-Mantra to slice!)
+          if (e.ringCd <= 0) {
+            e.ringCd = 4.6;
+            SFX.magicCast();
+            for (let k = 0; k < 4; k++) {
+              const a = k * (Math.PI / 2) + Math.PI / 4;
+              projectiles.push({
+                x: e.x + 16, y: e.y + 16,
+                vx: Math.cos(a) * 235, vy: Math.sin(a) * 235,
+                r: 9, dmg: 14, color: '#e879f9', isHeavyMagic: false, life: 3.0
+              });
+            }
+          }
           e.atkCd -= dt;
           if (e.atkCd <= 0) {
-            e.atkCd = 2.4;
+            e.atkCd = 2.05;
             const ang = Math.atan2((player.y + 30) - (e.y + 16), (player.x + 16) - (e.x + 16));
             projectiles.push({
               x: e.x + 16, y: e.y + 16,
-              vx: Math.cos(ang) * 260, vy: Math.sin(ang) * 260,
-              r: 10, dmg: 12, color: '#fb923c', isHeavyMagic: false, life: 3.5
+              vx: Math.cos(ang) * 290, vy: Math.sin(ang) * 290,
+              r: 10, dmg: 16, color: '#fb923c', isHeavyMagic: false, life: 3.6
             });
           }
         } else {
@@ -2981,7 +3114,7 @@
       }
 
       if (rectsOverlap(player, e) && player.dashTimer <= 0) {
-        damagePlayer(10, player.x < e.x ? -1 : 1, false);
+        damagePlayer(14, player.x < e.x ? -1 : 1, false);
       }
     }
   }
@@ -2989,65 +3122,105 @@
   function updateBoss1(dt) {
     const b = boss1;
     if (b.hitFlash > 0) b.hitFlash -= dt;
-    b.spinAngle += dt * 11;
+    b.spinAngle += dt * (b.phase === 2 ? 15 : 11);
     b.stateTimer -= dt;
     const distX = (player.x + player.w / 2) - (b.x + b.w / 2);
     b.facing = distX >= 0 ? 1 : -1;
 
+    // Boss 1 Phase 2 at 50% HP!
+    if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
+      b.phase = 2;
+      b.state = 'ring'; b.stateTimer = 0.95;
+      shockwaves.push({ x: b.x + b.w / 2, y: b.y + b.h / 2, r: 16, maxR: 220, color: '#fbbf24', life: 0.5, maxLife: 0.5 });
+      speakHindi('अब मेरी वास्तविक शक्ति देखो!', 'boss1');
+      SFX.bossSlam();
+    }
+
+    // Smoothly articulate Boss 1 body parts based on combat state!
+    const r = b.rig || (b.rig = { torsoLean: 0, headTilt: 0, armL: 0.2, armR: -0.2, crouch: 0, stride: 0 });
+    const lp = Math.min(1, dt * 10);
+    let tLean = 0, tHead = 0, tArmL = 0.25, tArmR = -0.25, tCrouch = 0;
+    if (b.state === 'windupDash') { tLean = -0.22; tHead = 0.14; tArmL = -1.2; tArmR = 1.1; tCrouch = 11; }
+    else if (b.state === 'dash') { tLean = 0.34; tHead = -0.15; tArmL = -1.45; tArmR = -0.8; tCrouch = 6; }
+    else if (b.state === 'throw') { tLean = 0.16; tArmL = -0.7; tArmR = -1.35; }
+    else if (b.state === 'leap') { tLean = b.vy < 0 ? -0.18 : 0.26; tArmL = -1.1; tArmR = -1.1; }
+    else if (b.state === 'ring') { tLean = 0; tArmL = -1.6; tArmR = -1.6; tCrouch = -6; }
+    r.torsoLean += (tLean - r.torsoLean) * lp;
+    r.headTilt += (tHead - r.headTilt) * lp;
+    r.armL += (tArmL - r.armL) * lp;
+    r.armR += (tArmR - r.armR) * lp;
+    r.crouch += (tCrouch - r.crouch) * lp;
+    r.stride += Math.abs(b.vx) > 20 ? dt * 16 : dt * 3;
+
+    // 4 Special Attacks: (1) Cyclone Dash, (2) Twin Cross Chakrams, (3) Leap Slam, (4) Radial Chakram Ring!
     if (b.state === 'idle') {
       b.vx *= 0.85;
+      if (Math.abs(distX) > 240) b.vx = b.facing * (b.phase === 2 ? 175 : 135);
       if (b.stateTimer <= 0) {
-        b.patternIdx = (b.patternIdx + 1) % 3;
-        if (b.patternIdx === 0) {
-          b.state = 'windupDash'; b.stateTimer = 0.55;
-        } else if (b.patternIdx === 1) {
-          b.state = 'throw'; b.stateTimer = 0.7;
-        } else {
-          b.state = 'leap'; b.stateTimer = 0.75; b.vy = -610; b.vx = b.facing * 260;
-        }
+        b.patternIdx = (b.patternIdx + 1) % (b.phase === 2 ? 4 : 3);
+        if (b.patternIdx === 0) { b.state = 'windupDash'; b.stateTimer = b.phase === 2 ? 0.44 : 0.54; }
+        else if (b.patternIdx === 1) { b.state = 'throw'; b.stateTimer = 0.85; b.throwCount = 0; }
+        else if (b.patternIdx === 2) { b.state = 'leap'; b.stateTimer = 0.78; b.vy = -650; b.vx = clamp(distX * 1.15, -340, 340); }
+        else { b.state = 'ring'; b.stateTimer = 0.9; }
       }
     } else if (b.state === 'windupDash') {
-      b.vx = 0;
+      b.vx = -b.facing * 45;
       if (b.stateTimer <= 0) {
-        b.state = 'dash'; b.stateTimer = 0.36; b.vx = b.facing * 590;
+        b.state = 'dash'; b.stateTimer = 0.4; b.vx = b.facing * (b.phase === 2 ? 680 : 590);
         SFX.dash();
       }
     } else if (b.state === 'dash') {
-      spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 1, '#fbbf24', 80, 4, 0.22, 0);
-      if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(18, b.facing, false);
-      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = 0.75; }
+      spawnParticles(b.x + b.w / 2, b.y + b.h / 2, 2, '#fbbf24', 100, 4, 0.24, 0);
+      if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(22, b.facing, false);
+      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = b.phase === 2 ? 0.58 : 0.76; }
     } else if (b.state === 'throw') {
-      if (Math.abs(b.stateTimer - 0.35) < dt * 1.1) {
-        const ang = Math.atan2((player.y + 30) - (b.y + 38), distX);
-        projectiles.push({
-          x: b.x + b.w / 2, y: b.y + 38,
-          vx: Math.cos(ang) * 390, vy: Math.sin(ang) * 180,
-          r: 14, dmg: 16, color: '#fbbf24', isHeavyMagic: false, life: 3.2, isChakram: true
-        });
+      // Twin Cross Chakram Throw (2 staggered throws!)
+      if (b.throwCount === 0 && b.stateTimer < 0.62) {
+        b.throwCount = 1;
+        const ang = Math.atan2((player.y + 30) - (b.y + 36), distX);
+        projectiles.push({ x: b.x + b.w / 2, y: b.y + 36, vx: Math.cos(ang) * 410, vy: Math.sin(ang) * 190, r: 14, dmg: 18, color: '#fbbf24', isHeavyMagic: false, life: 3.2, isChakram: true });
+        SFX.chakramThrow();
+      } else if (b.throwCount === 1 && b.stateTimer < 0.28) {
+        b.throwCount = 2;
+        const ang = Math.atan2((player.y + 10) - (b.y + 42), distX);
+        projectiles.push({ x: b.x + b.w / 2, y: b.y + 42, vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 120 - 35, r: 13, dmg: 17, color: '#f59e0b', isHeavyMagic: false, life: 3.2, isChakram: true });
         SFX.chakramThrow();
       }
-      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = 0.9; }
+      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = b.phase === 2 ? 0.7 : 0.9; }
     } else if (b.state === 'leap') {
       b.vy += GRAVITY * dt;
       if (b.y + b.h >= GROUND_Y) {
         b.y = GROUND_Y - b.h; b.vy = 0; b.vx = 0;
-        SFX.bossSlam(); shake = 8;
-        shockwaves.push({ x: b.x + b.w / 2, y: GROUND_Y, r: 10, maxR: 130, color: '#fbbf24', life: 0.35, maxLife: 0.35 });
-        if (Math.abs(distX) < 105) damagePlayer(16, b.facing, false);
-        b.state = 'idle'; b.stateTimer = 0.85;
+        SFX.bossSlam(); shake = 12;
+        shockwaves.push({ x: b.x + b.w / 2, y: GROUND_Y, r: 12, maxR: 175, color: '#fbbf24', life: 0.4, maxLife: 0.4 });
+        if (Math.abs(distX) < 135 && player.y + player.h > GROUND_Y - 58) damagePlayer(24, b.facing, false);
+        b.state = 'idle'; b.stateTimer = 0.75;
       }
+    } else if (b.state === 'ring') {
+      if (Math.abs(b.stateTimer - 0.45) < dt * 1.4) {
+        SFX.chakramThrow(); SFX.bossSlam(); shake = 10;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 4) * Math.PI - Math.PI * 0.1;
+          projectiles.push({ x: b.x + b.w / 2, y: b.y + 40, vx: -Math.cos(a) * 320 * b.facing, vy: -Math.sin(a) * 260, r: 12, dmg: 16, color: '#fde047', isHeavyMagic: false, life: 3.0, isChakram: true });
+        }
+      }
+      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = 0.85; }
     }
 
     b.x = clamp(b.x + b.vx * dt, b.arenaMin + 12, b.arenaMax - b.w - 12);
     if (b.state !== 'leap') b.y = GROUND_Y - b.h;
-    if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(12, player.x < b.x ? -1 : 1, false);
+    if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(15, player.x < b.x ? -1 : 1, false);
     updateHUD();
   }
 
   function updateBoss2(dt) {
     const b = boss2;
     if (b.hitFlash > 0) b.hitFlash -= dt;
-    if (b.stagger > 0) { b.stagger -= dt; b.vx *= 0.85; updateHUD(); return; }
+    if (b.stagger > 0) {
+      b.stagger -= dt; b.vx *= 0.85;
+      if (b.rig) { b.rig.torsoLean += (0.2 - b.rig.torsoLean) * Math.min(1, dt * 8); b.rig.jawOpen += (0.5 - b.rig.jawOpen) * Math.min(1, dt * 8); }
+      updateHUD(); return;
+    }
 
     // Check Phase 2 transition at 50% HP!
     if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
@@ -3059,18 +3232,34 @@
     b.facing = distX >= 0 ? 1 : -1;
     b.stateTimer -= dt;
 
+    // Smoothly articulate Boss 2's massive 4-arm / torso / jaw rig!
+    const r = b.rig || (b.rig = { torsoLean: 0, headTilt: 0, jawOpen: 0, armL: 0, armR: 0, elbowL: 0, elbowR: 0, specL: 0, specR: 0, stomp: 0 });
+    const lp = Math.min(1, dt * 8.5);
+    let tLean = 0, tJaw = 0, tArmL = 0, tArmR = 0, tSpecL = 0, tSpecR = 0;
+    if (b.state === 'windupSlam') { tLean = -0.14; tJaw = 0.8; tArmL = -68; tArmR = -68; tSpecL = -26; tSpecR = -26; }
+    else if (b.state === 'windupCharge') { tLean = -0.18; tJaw = 1.0; tArmL = -30; tArmR = 16; }
+    else if (b.state === 'charge') { tLean = 0.24; tJaw = 0.9; tArmL = 26; tArmR = -42; }
+    else if (b.state === 'chargeMagic') { tLean = -0.08; tJaw = 0.65; tArmL = -32; tArmR = -32; tSpecL = -38; tSpecR = -38; }
+    else if (b.state === 'volley') { tLean = 0.08; tJaw = 0.7; tArmL = -22; tArmR = -44; tSpecL = -32; tSpecR = -16; }
+    r.torsoLean += (tLean - r.torsoLean) * lp;
+    r.jawOpen += (tJaw - r.jawOpen) * lp;
+    r.armL += (tArmL - r.armL) * lp;
+    r.armR += (tArmR - r.armR) * lp;
+    r.specL += (tSpecL - r.specL) * lp;
+    r.specR += (tSpecR - r.specR) * lp;
+    r.stomp += Math.abs(b.vx) > 20 ? dt * 9 : dt * 2;
+
+    // 4 Special Attacks: (1) Earthshaker Slam, (2) Bull Charge, (3) Heavy Maha-Maya Orb, (4) 3-Orb Fan Volley!
     if (b.state === 'idle') {
       b.vx *= 0.85;
-      if (Math.abs(distX) > 210) b.vx = b.facing * (b.phase === 2 ? 125 : 95);
+      if (Math.abs(distX) > 210) b.vx = b.facing * (b.phase === 2 ? 140 : 108);
       if (b.stateTimer <= 0) {
         if (b.phase === 2) {
-          b.patternIdx = (b.patternIdx + 1) % 3;
-          if (b.patternIdx === 0 || b.patternIdx === 2) {
-            b.state = 'chargeMagic'; b.stateTimer = 1.15; b.chargeGlow = 0;
-            SFX.magicCast();
-          } else {
-            b.state = 'windupSlam'; b.stateTimer = 0.72;
-          }
+          b.patternIdx = (b.patternIdx + 1) % 4;
+          if (b.patternIdx === 0) { b.state = 'chargeMagic'; b.stateTimer = 1.15; b.chargeGlow = 0; SFX.magicCast(); }
+          else if (b.patternIdx === 1) { b.state = 'windupSlam'; b.stateTimer = 0.68; }
+          else if (b.patternIdx === 2) { b.state = 'volley'; b.stateTimer = 1.25; b.volleyFired = 0; SFX.magicCast(); }
+          else { b.state = 'windupCharge'; b.stateTimer = 0.62; }
         } else {
           b.patternIdx = (b.patternIdx + 1) % 2;
           b.state = b.patternIdx === 0 ? 'windupSlam' : 'windupCharge';
@@ -3080,63 +3269,49 @@
     } else if (b.state === 'windupSlam') {
       b.vx = 0;
       if (b.stateTimer <= 0) {
-        SFX.bossSlam();
-        shake = 14;
-        shockwaves.push({ x: b.x + b.w / 2, y: GROUND_Y, r: 16, maxR: 210, color: b.phase === 2 ? '#ff2a6d' : '#f97316', life: 0.45, maxLife: 0.45 });
-        spawnParticles(b.x + b.w / 2, GROUND_Y - 12, 22, '#d6b48c', 260, 5, 0.5, 420);
-        if (Math.abs(distX) < 165 && player.y + player.h > GROUND_Y - 52) {
-          damagePlayer(24, b.facing, false);
-        }
-        b.state = 'idle'; b.stateTimer = b.phase === 2 ? 0.9 : 1.15;
+        SFX.bossSlam(); shake = 16;
+        shockwaves.push({ x: b.x + b.w / 2, y: GROUND_Y, r: 16, maxR: 235, color: b.phase === 2 ? '#ff2a6d' : '#f97316', life: 0.48, maxLife: 0.48 });
+        spawnParticles(b.x + b.w / 2, GROUND_Y - 12, 26, '#d6b48c', 280, 5, 0.52, 420);
+        if (Math.abs(distX) < 185 && player.y + player.h > GROUND_Y - 58) damagePlayer(28, b.facing, false);
+        b.state = 'idle'; b.stateTimer = b.phase === 2 ? 0.85 : 1.05;
       }
     } else if (b.state === 'windupCharge') {
-      b.vx = -b.facing * 50;
-      if (b.stateTimer <= 0) {
-        b.state = 'charge'; b.stateTimer = 0.55; b.vx = b.facing * 430;
-        SFX.bossSlam();
-      }
+      b.vx = -b.facing * 55;
+      if (b.stateTimer <= 0) { b.state = 'charge'; b.stateTimer = 0.58; b.vx = b.facing * (b.phase === 2 ? 490 : 440); SFX.bossSlam(); }
     } else if (b.state === 'charge') {
-      if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(22, b.facing, false);
-      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = 1.05; }
+      if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(26, b.facing, false);
+      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = 0.95; }
     } else if (b.state === 'chargeMagic') {
       b.vx = 0;
-      b.chargeGlow = Math.min(1, b.chargeGlow + dt * 1.1);
-      if (Math.random() < 0.7) {
-        const cx = b.x + b.w / 2 + b.facing * 32, cy = b.y + 42;
-        const ang = Math.random() * Math.PI * 2;
-        particles.push({
-          x: cx + Math.cos(ang) * 70, y: cy + Math.sin(ang) * 70,
-          vx: -Math.cos(ang) * 140, vy: -Math.sin(ang) * 140,
-          r: 3.5, color: Math.random() > 0.4 ? '#c026d3' : '#ff2a6d', life: 0.35, maxLife: 0.35, gravity: 0
-        });
+      b.chargeGlow = Math.min(1, b.chargeGlow + dt * 1.15);
+      if (Math.random() < 0.72) {
+        const cx = b.x + b.w / 2 + b.facing * 32, cy = b.y + 42, ang = Math.random() * Math.PI * 2;
+        particles.push({ x: cx + Math.cos(ang) * 70, y: cy + Math.sin(ang) * 70, vx: -Math.cos(ang) * 140, vy: -Math.sin(ang) * 140, r: 3.5, color: Math.random() > 0.4 ? '#c026d3' : '#ff2a6d', life: 0.35, maxLife: 0.35, gravity: 0 });
       }
       if (b.stateTimer <= 0) {
-        // Launch MASSIVE HEAVY MAHA-MAYA MAGIC PROJECTILE!
-        const cx = b.x + b.w / 2 + b.facing * 36;
-        const cy = b.y + 58;
+        const cx = b.x + b.w / 2 + b.facing * 36, cy = b.y + 58;
         const py = clamp(player.y + 30, GROUND_Y - 120, GROUND_Y - 36);
         const ang = Math.atan2(py - cy, (player.x + 16) - cx);
-        const spd = 295;
-        projectiles.push({
-          x: cx, y: cy,
-          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-          r: 28,
-          dmg: Math.round(player.maxHp * 0.68), // MASSIVE — demands Rakta-Mantra Magic Slice!
-          color: '#ff2a6d',
-          isHeavyMagic: true,
-          life: 4.5,
-          rot: 0
-        });
-        SFX.magicCast();
-        shake = 10;
-        b.state = 'idle';
-        b.stateTimer = 2.0; // Gives player clean window to breathe & prepare Rakta-Mantra!
+        projectiles.push({ x: cx, y: cy, vx: Math.cos(ang) * 310, vy: Math.sin(ang) * 310, r: 28, dmg: Math.round(player.maxHp * 0.68), color: '#ff2a6d', isHeavyMagic: true, life: 4.5, rot: 0 });
+        SFX.magicCast(); shake = 10; b.state = 'idle'; b.stateTimer = 1.9;
       }
+    } else if (b.state === 'volley') {
+      // Special Attack 4: 3-Orb Fan Magic Volley (sliceable with [R] Rakta-Mantra!)
+      b.vx = 0;
+      if (b.volleyFired < 3 && b.stateTimer < 1.0 - b.volleyFired * 0.3) {
+        b.volleyFired++;
+        const cx = b.x + b.w / 2 + b.facing * 38, cy = b.y + 44;
+        const spread = (b.volleyFired - 2) * 0.22;
+        const ang = Math.atan2((player.y + 24) - cy, (player.x + 16) - cx) + spread;
+        projectiles.push({ x: cx, y: cy, vx: Math.cos(ang) * 330, vy: Math.sin(ang) * 330, r: 15, dmg: 22, color: '#d946ef', isHeavyMagic: false, life: 3.8 });
+        SFX.magicCast();
+      }
+      if (b.stateTimer <= 0) { b.state = 'idle'; b.stateTimer = 1.35; }
     }
 
     b.x = clamp(b.x + b.vx * dt, b.arenaMin + 14, b.arenaMax - b.w - 14);
     b.y = GROUND_Y - b.h;
-    if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(14, player.x < b.x ? -1 : 1, false);
+    if (rectsOverlap(player, b) && player.dashTimer <= 0) damagePlayer(18, player.x < b.x ? -1 : 1, false);
     updateHUD();
   }
 
@@ -3453,31 +3628,238 @@
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    // === FULL-SCREEN PAINTED 2.5D RAKTA-MANTRA CUTSCENE OVERLAY ===
-    if (cutscene.active && ART_25D.ready.cutRitual) {
-      const prog = clamp(1 - Math.max(0, cutscene.timer) / cutscene.dur, 0, 1);
-      // Smooth fade in (0..0.16), hold lush painted frame (0.16..0.82), fade back to live 2.5D combat (0.82..1.0)
-      const alpha = prog < 0.16 ? prog / 0.16 : (prog > 0.82 ? Math.max(0, (1 - prog) / 0.18) : 1);
-      const scale = 1.03 + prog * 0.1; // Slow Ken Burns zoom push-in!
-      const iw = ART_25D.cutRitual.naturalWidth || 1152;
-      const ih = ART_25D.cutRitual.naturalHeight || 648;
-      const fit = Math.max(VIEW_W / iw, VIEW_H / ih) * scale;
-      const dw = iw * fit, dh = ih * fit;
+    // === MULTI-LAYER 3D-PARALLAX RAKTA-MANTRA CUTSCENE (World slow-mo visible behind!) ===
+    if (cutscene.active) {
+      drawRaktaCutscene3D(clamp(1 - Math.max(0, cutscene.timer) / cutscene.dur, 0, 1));
+    }
+  }
+
+  function drawRaktaCutscene3D(prog) {
+    // Global smooth alpha: lets slow-mo world remain faintly visible beneath!
+    const alpha = prog < 0.14 ? prog / 0.14 : (prog > 0.86 ? Math.max(0, (1 - prog) / 0.14) : 1);
+    const camPanX = (prog - 0.5) * 64;   // Smooth 3D dolly pan across layers
+    const camPanY = Math.sin(prog * Math.PI) * -14;
+    const zoom = 1.0 + prog * 0.14;
+    const cx = VIEW_W * 0.5, cy = VIEW_H * 0.5;
+    const minDim = Math.min(VIEW_W, VIEW_H);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Layer 0 (0.25x): Translucent dark crimson-obsidian dim (slow-mo world breathes behind!)
+    const bgDim = ctx.createRadialGradient(cx, cy, minDim * 0.08, cx, cy, VIEW_W * 0.78);
+    bgDim.addColorStop(0, 'rgba(72, 10, 26, 0.62)');
+    bgDim.addColorStop(0.55, 'rgba(26, 4, 16, 0.78)');
+    bgDim.addColorStop(1, 'rgba(6, 2, 10, 0.92)');
+    ctx.fillStyle = bgDim;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // Layer 1 (0.55x): 3D-tilted spinning Mantra Mandala blooming behind the blade!
+    const mBloom = clamp((prog - 0.34) / 0.42, 0, 1);
+    ctx.save();
+    ctx.translate(cx - camPanX * 0.38, cy + camPanY * 0.4);
+    ctx.scale(zoom, zoom * 0.64); // 3D perspective tilt!
+    ctx.rotate(prog * 1.15);
+    const mR = minDim * (0.24 + mBloom * 0.22);
+    ctx.globalAlpha = alpha * (0.25 + mBloom * 0.7);
+    ctx.strokeStyle = prog > 0.7 ? '#fde68a' : '#ff2a55';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = '#ff1e56'; ctx.shadowBlur = 22;
+    ctx.beginPath(); ctx.arc(0, 0, mR, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, mR * 0.76, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.arc(0, 0, mR * 0.9, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    // 12 lotus petals / solar rays
+    for (let i = 0; i < 12; i++) {
       ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(ART_25D.cutRitual, (VIEW_W - dw) * 0.5, (VIEW_H - dh) * 0.48, dw, dh);
-      // Molten crimson-gold ignition pulse at 0.68..0.88!
-      if (prog > 0.66 && prog < 0.92) {
-        const fp = Math.sin(((prog - 0.66) / 0.26) * Math.PI);
-        const fg = ctx.createRadialGradient(VIEW_W * 0.56, VIEW_H * 0.5, 20, VIEW_W * 0.56, VIEW_H * 0.5, VIEW_W * 0.55);
-        fg.addColorStop(0, `rgba(255, 224, 150, ${fp * 0.42})`);
-        fg.addColorStop(0.5, `rgba(255, 30, 86, ${fp * 0.26})`);
-        fg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = fg;
-        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.rotate((i / 12) * Math.PI * 2);
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 224, 130, 0.68)' : 'rgba(255, 42, 85, 0.72)';
+      ctx.beginPath();
+      ctx.moveTo(mR * 0.48, 0); ctx.lineTo(mR * 1.08, 0);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 42, 85, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(mR * 0.6, 0); ctx.quadraticCurveTo(mR * 0.85, -14, mR * 1.02, 0); ctx.quadraticCurveTo(mR * 0.85, 14, mR * 0.6, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Layer 2 (0.8x): Dramatic sculpted Indian warrior silhouette (layered cape, armor pauldrons, bun & headband!)
+    ctx.save();
+    ctx.translate(cx - camPanX * 0.62, cy + minDim * 0.24 + camPanY * 0.6);
+    ctx.scale(zoom * 1.04, zoom * 1.04);
+    const wind = Math.sin(prog * Math.PI * 3.2) * 18;
+    // Flowing billowing outer cape wings
+    for (const side of [-1, 1]) {
+      const wv = wind * side;
+      ctx.fillStyle = side < 0 ? 'rgba(98, 16, 30, 0.9)' : 'rgba(138, 28, 36, 0.78)';
+      ctx.beginPath();
+      ctx.moveTo(side * minDim * 0.12, -minDim * 0.14);
+      ctx.quadraticCurveTo(side * minDim * 0.36, -minDim * 0.02 + wv * 0.6, side * minDim * 0.48, minDim * 0.3 + wv);
+      ctx.lineTo(side * minDim * 0.14, minDim * 0.3);
+      ctx.closePath(); ctx.fill();
+    }
+    // Streaming crimson headband ribbon tails
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.08, -minDim * 0.28);
+    ctx.quadraticCurveTo(-minDim * 0.26, -minDim * 0.34 + wind * 0.5, -minDim * 0.36, -minDim * 0.22 + wind);
+    ctx.quadraticCurveTo(-minDim * 0.22, -minDim * 0.28 + wind * 0.4, -minDim * 0.08, -minDim * 0.24);
+    ctx.closePath(); ctx.fill();
+    // Armored torso & sculpted curved Surya shoulder pauldrons
+    const torsoG = ctx.createLinearGradient(0, -minDim * 0.14, 0, minDim * 0.3);
+    torsoG.addColorStop(0, '#2a0c1c'); torsoG.addColorStop(1, '#11040c');
+    ctx.fillStyle = torsoG;
+    ctx.strokeStyle = 'rgba(255, 80, 115, 0.7)'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.26, minDim * 0.32);
+    ctx.lineTo(-minDim * 0.22, -minDim * 0.05);
+    ctx.quadraticCurveTo(-minDim * 0.12, -minDim * 0.16, 0, -minDim * 0.14);
+    ctx.quadraticCurveTo(minDim * 0.12, -minDim * 0.16, minDim * 0.22, -minDim * 0.05);
+    ctx.lineTo(minDim * 0.26, minDim * 0.32);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Gold shoulder rims + chest Surya X-strap
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)'; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.24, -minDim * 0.04); ctx.quadraticCurveTo(-minDim * 0.16, -minDim * 0.18, -minDim * 0.07, -minDim * 0.12);
+    ctx.moveTo(minDim * 0.24, -minDim * 0.04); ctx.quadraticCurveTo(minDim * 0.16, -minDim * 0.18, minDim * 0.07, -minDim * 0.12);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-minDim * 0.11, -minDim * 0.1); ctx.lineTo(minDim * 0.08, minDim * 0.2); ctx.moveTo(minDim * 0.11, -minDim * 0.1); ctx.lineTo(-minDim * 0.08, minDim * 0.2); ctx.stroke();
+    // Warrior head (sculpted jaw + hair topknot + crimson headband!)
+    ctx.fillStyle = '#180712';
+    ctx.strokeStyle = 'rgba(255, 80, 115, 0.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -minDim * 0.35, minDim * 0.044, 0, Math.PI * 2); ctx.fill(); // topknot bun
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.078, -minDim * 0.28);
+    ctx.quadraticCurveTo(-minDim * 0.086, -minDim * 0.19, 0, -minDim * 0.145);
+    ctx.quadraticCurveTo(minDim * 0.086, -minDim * 0.19, minDim * 0.078, -minDim * 0.28);
+    ctx.quadraticCurveTo(0, -minDim * 0.36, -minDim * 0.078, -minDim * 0.28);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(-minDim * 0.082, -minDim * 0.29, minDim * 0.164, minDim * 0.022);
+    // Glowing golden-crimson slanted warrior eyes + tilak
+    const eyeCol = prog > 0.68 ? '#fde68a' : '#ff2a55';
+    ctx.fillStyle = eyeCol; ctx.shadowColor = '#ff2a55'; ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(-minDim * 0.052, -minDim * 0.245); ctx.lineTo(-minDim * 0.016, -minDim * 0.232); ctx.lineTo(-minDim * 0.044, -minDim * 0.224); ctx.closePath();
+    ctx.moveTo(minDim * 0.052, -minDim * 0.245); ctx.lineTo(minDim * 0.016, -minDim * 0.232); ctx.lineTo(minDim * 0.044, -minDim * 0.224); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ff2a55';
+    ctx.beginPath(); ctx.moveTo(0, -minDim * 0.278); ctx.lineTo(-3.5, -minDim * 0.252); ctx.lineTo(3.5, -minDim * 0.252); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // Layer 3 (1.2x): Massive close-up curved Talwar blade cutting diagonally across 3D plane!
+    const bladeLen = minDim * 0.92;
+    const smearProg = clamp((prog - 0.22) / 0.48, 0, 1); // 0 = hilt, 1 = tip!
+    const igniteProg = clamp((prog - 0.62) / 0.22, 0, 1);
+    ctx.save();
+    ctx.translate(cx - camPanX * 0.98, cy + minDim * 0.14 + camPanY * 0.9);
+    ctx.rotate(-0.24 + prog * 0.05);
+    ctx.scale(zoom * 1.12, zoom * 1.12);
+
+    const bx0 = -bladeLen * 0.46, bx1 = bladeLen * 0.46;
+    // Ornate golden tulwar hilt on left
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(bx0 - 62, -11, 56, 22);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.ellipse(bx0 - 66, 0, 14, 24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(bx0 - 10, -34, 14, 68);
+
+    // Cold forged steel blade body
+    const blG = ctx.createLinearGradient(0, -18, 0, 18);
+    blG.addColorStop(0, '#f1f5f9');
+    blG.addColorStop(0.5, '#94a3b8');
+    blG.addColorStop(1, '#334155');
+    ctx.fillStyle = blG;
+    ctx.beginPath();
+    ctx.moveTo(bx0, -13);
+    ctx.quadraticCurveTo(0, -32, bx1, -4);
+    ctx.quadraticCurveTo(0, 6, bx0, 14);
+    ctx.closePath(); ctx.fill();
+
+    // Glowing molten Rakta-Agni vein crawling from hilt -> tip right behind the sliding hand!
+    const edgeEnd = bx0 + (bx1 - bx0) * smearProg;
+    if (smearProg > 0.01) {
+      ctx.save();
+      ctx.strokeStyle = igniteProg > 0.2 ? '#fde68a' : '#ff1e56';
+      ctx.lineWidth = 4.5 + igniteProg * 9;
+      ctx.shadowColor = '#ff1e56'; ctx.shadowBlur = 22 + igniteProg * 28;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx0, 11);
+      ctx.quadraticCurveTo((bx0 + edgeEnd) * 0.5, 4 - igniteProg * 6, edgeEnd, -2 + (1 - smearProg) * 12);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Layer 4 (1.42x): Animated LEFT HAND sliding along the blade edge to draw blood!
+    if (prog > 0.14 && prog < 0.78) {
+      const handA = prog < 0.24 ? (prog - 0.14) / 0.1 : (prog > 0.68 ? (0.78 - prog) / 0.1 : 1);
+      const hx = bx0 + 18 + (bx1 - bx0 - 52) * smearProg;
+      const hy = -6 + Math.sin(smearProg * Math.PI) * -12;
+      ctx.save();
+      ctx.globalAlpha = alpha * handA;
+      ctx.translate(hx, hy);
+      // Tapered shadowed warrior forearm + golden engraved bracer!
+      const armG = ctx.createLinearGradient(0, 0, 120, 140);
+      armG.addColorStop(0, '#c07f5b'); armG.addColorStop(0.42, '#7c442c'); armG.addColorStop(1, '#261014');
+      ctx.fillStyle = armG;
+      ctx.beginPath();
+      ctx.moveTo(6, -12); ctx.lineTo(118, 114); ctx.lineTo(84, 142); ctx.lineTo(-14, 18);
+      ctx.closePath(); ctx.fill();
+      // Ornate golden wrist bracer (kangan/armguard)
+      ctx.strokeStyle = '#fbbf24'; ctx.fillStyle = '#78350f'; ctx.lineWidth = 2.2;
+      ctx.save(); ctx.translate(38, 42); ctx.rotate(0.84);
+      ctx.fillRect(-16, -22, 32, 44); ctx.strokeRect(-16, -22, 32, 44);
+      ctx.restore();
+      // Gripping fingers & crimson-rimmed thumb over steel edge
+      ctx.fillStyle = '#c4835f'; ctx.strokeStyle = '#3b1810'; ctx.lineWidth = 1.6;
+      for (let f = -1; f <= 1; f++) {
+        ctx.beginPath(); ctx.ellipse(-8 + f * 10, -2 + f * 1.5, 6.5, 16, -0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.ellipse(12, 8, 14, 9, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Fresh crimson cut glint & glowing spark right at contact point!
+      if (smearProg > 0.02) {
+        ctx.fillStyle = '#ff1e56';
+        ctx.shadowColor = '#ff2a55'; ctx.shadowBlur = 16;
+        ctx.beginPath(); ctx.arc(-4, 12, 6 + Math.sin(prog * 35) * 1.5, 0, Math.PI * 2); ctx.fill();
+        if (prog < 0.34) {
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-26, 12); ctx.lineTo(18, 12); ctx.moveTo(-4, -10); ctx.lineTo(-4, 34); ctx.stroke();
+        }
       }
       ctx.restore();
     }
+
+    // Real-time dripping crimson blood & gold ember droplets trailing in 3D space!
+    cutscene.drips.forEach(d => {
+      const dx = bx0 + 18 + (bx1 - bx0 - 52) * d.t + d.ox;
+      const dy = 12 + d.oy;
+      ctx.save();
+      ctx.globalAlpha = alpha * clamp(d.life / d.maxLife, 0, 1);
+      ctx.fillStyle = d.gold ? '#fde68a' : '#ff1e56';
+      ctx.shadowColor = d.gold ? '#fbbf24' : '#ff1e56'; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(dx, dy, d.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    ctx.restore();
+
+    // Ignition shockwave flare!
+    if (prog > 0.68 && prog < 0.94) {
+      const fp = Math.sin(((prog - 0.68) / 0.26) * Math.PI);
+      const fg = ctx.createRadialGradient(cx, cy, 18, cx, cy, VIEW_W * 0.56);
+      fg.addColorStop(0, `rgba(255, 232, 165, ${fp * 0.5})`);
+      fg.addColorStop(0.45, `rgba(255, 30, 86, ${fp * 0.3})`);
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    ctx.restore();
   }
 
   function drawParallaxSilhouettes(factor, color, basePct, amp) {
@@ -4274,8 +4656,8 @@
       ctx.fillRect(0, -56, 10, 3.6);
       ctx.shadowBlur = 0;
 
-      // Ornate carved Stone Gada-Halberd weapon!
-      const wRot = e.windup > 0 ? -1.45 : 0.32;
+      // Ornate carved Stone Gada-Halberd weapon (braces horizontally during Guard Stance!)
+      const wRot = e.windup > 0 ? -1.55 : (e.guardTimer > 0 ? -0.92 : 0.32);
       ctx.save();
       ctx.translate(10, -34);
       ctx.rotate(wRot);
@@ -4394,10 +4776,10 @@
       ctx.closePath(); ctx.fill();
     }
 
-    ctx.translate(cx, bottom);
+    const r1 = b.rig || { torsoLean: 0, headTilt: 0, armL: 0.25, armR: -0.25, crouch: 0, stride: 0 };
+    ctx.translate(cx, bottom + r1.crouch);
     ctx.scale(b.facing, 1);
-    if (b.state === 'windupDash') ctx.translate(-4, 8); // Tiger crouch before dash!
-    if (b.state === 'dash') ctx.rotate(0.24);
+    ctx.rotate(r1.torsoLean);
 
     // Agile armored legs
     ctx.strokeStyle = flash ? '#fff' : '#1e101c';
@@ -4451,9 +4833,15 @@
     ctx.fill();
     ctx.shadowBlur = 0;
 
-    // Held spinning twin golden chakrams
-    ctx.save(); ctx.translate(-22, -40); drawOrnateChakram(13, b.spinAngle, 0.55); ctx.restore();
-    ctx.save(); ctx.translate(22, -38); drawOrnateChakram(14, -b.spinAngle * 1.2, 0.65); ctx.restore();
+    // Articulated independent arms swinging twin golden chakrams!
+    ctx.save(); ctx.translate(-14, -54); ctx.rotate(r1.armL);
+    ctx.strokeStyle = '#3b1533'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, 18); ctx.stroke();
+    ctx.translate(-16, 20); drawOrnateChakram(13, b.spinAngle, 0.6); ctx.restore();
+    ctx.save(); ctx.translate(14, -54); ctx.rotate(r1.armR);
+    ctx.strokeStyle = '#3b1533'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(14, 18); ctx.stroke();
+    ctx.translate(16, 20); drawOrnateChakram(14, -b.spinAngle * 1.25, 0.72); ctx.restore();
 
     ctx.restore();
   }
@@ -4476,13 +4864,14 @@
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, p2 ? 155 : 112, 0, Math.PI * 2); ctx.fill();
 
-    ctx.translate(cx, bottom);
-    ctx.translate(0, kneel);
+    const r2 = b.rig || { torsoLean: 0, jawOpen: 0, armL: 0, armR: 0, specL: 0, specR: 0, stomp: 0 };
+    ctx.translate(cx, bottom + kneel + Math.abs(Math.sin(r2.stomp)) * -4);
+    ctx.rotate(r2.torsoLean);
 
-    // === PHASE 2: TWO SPECTRAL MANTRA ARMS emerging behind Stone Asura! ===
+    // === PHASE 2: TWO INDEPENDENT SPECTRAL MANTRA ARMS emerging behind Stone Asura! ===
     if (p2) {
       for (const side of [-1, 1]) {
-        const lift = b.state === 'chargeMagic' ? -22 : Math.sin(elapsed * 4 + side) * 8;
+        const lift = (side < 0 ? r2.specL : r2.specR) + Math.sin(elapsed * 4 + side) * 8;
         ctx.save();
         ctx.globalAlpha = 0.72;
         ctx.strokeStyle = '#d946ef';
@@ -4577,11 +4966,11 @@
       ctx.fill(); ctx.stroke();
     }
 
-    // === TWO COLOSSAL MAIN ARMS + BRONZE-STONE GAUNTLETS ===
-    const armRaise = b.state === 'windupSlam' ? -58 : (b.state === 'chargeMagic' ? -22 : 0);
+    // === TWO INDEPENDENTLY ARTICULATED COLOSSAL ARMS + BRONZE-STONE GAUNTLETS ===
     for (const side of [-1, 1]) {
+      const armRaise = side < 0 ? r2.armL : r2.armR;
       const shoulderX = side * 50, shoulderY = ty + 18;
-      const fistX = b.state === 'windupSlam' ? side * 34 : (b.state === 'chargeMagic' ? b.facing * 32 + side * 14 : side * 58);
+      const fistX = b.state === 'windupSlam' ? side * 34 : (b.state === 'chargeMagic' ? b.facing * 32 + side * 14 : side * 58 + Math.sin(r2.stomp + side) * 4);
       const fistY = shoulderY + 46 + armRaise + Math.sin(elapsed * 3 + side) * 3;
       ctx.strokeStyle = flash ? '#fff' : (p2 ? '#34132f' : '#4a2e2b');
       ctx.lineWidth = 20; ctx.lineCap = 'round';
